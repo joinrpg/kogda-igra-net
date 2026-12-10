@@ -55,4 +55,4 @@
 | Пересечения дат (`get_intersections`) | сравнение с `begin + time` — днём после окончания | `GameDate.Overlaps`: только общие дни | [#158](https://github.com/joinrpg/kogda-igra/issues/158), вопрос 19 |
 | Ссылка allrpg в предложении игры (`add_uri`) | распознаётся только `http://` | любая схема или без неё, разбор как URL | [#159](https://github.com/joinrpg/kogda-igra/issues/159), вопрос 27 |
 | YouTube в фотоотчётах (`media.php`) | только `watch?v=`, id — весь хвост строки; `youtu.be` — как фото | `watch?v=`, `youtu.be/`, `embed/`, `shorts/`; без id — просто ссылка | [#160](https://github.com/joinrpg/kogda-igra/issues/160), вопрос 28 |
-| Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription`: не пустое, не длиннее 100 | вопрос 35 |
+| Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription` (Services): не пустое, не длиннее 100 | вопрос 35 |

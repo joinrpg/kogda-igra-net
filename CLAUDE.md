@@ -12,7 +12,8 @@ kogda-igra.ru — календарь ролевых игр (LARP). Сайт су
 
 Сейчас в репозитории есть compat-харнесс (`src/KogdaIgra.CompatTests`) и доменная модель
 (`src/KogdaIgra.Domain` + unit-тесты правил `src/KogdaIgra.Domain.Tests`, см.
-[docs/domain-model.md](docs/domain-model.md)). Портала ещё нет.
+[docs/domain-model.md](docs/domain-model.md)) и начало сценариев (`src/KogdaIgra.Services`: пока только
+разбор форм, тесты — `src/KogdaIgra.Services.Tests`). Портала ещё нет.
 
 ## Где исходник
 
@@ -50,7 +51,7 @@ dotnet test                                         # Все тесты
 Если тест невозможно прогнать против PHP-версии — это повод остановиться и подумать, а не повод
 написать тест «только для .NET». Скорее всего, либо тест проверяет не то, либо харнесс чего-то не умеет.
 
-- Исключение — `KogdaIgra.Domain.Tests`: unit-тесты чистых правил домена без сайта. Каждое правило там —
+- Исключение — `KogdaIgra.Domain.Tests` и `KogdaIgra.Services.Tests`: unit-тесты чистых правил без сайта. Каждое правило там —
   перенос конкретной PHP-функции, и тест называет её в комментарии; поведение сайта целиком по-прежнему
   закрепляют только compat-тесты.
 - Тестовый фреймворк — **TUnit** на Microsoft.Testing.Platform, см.

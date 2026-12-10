@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace KogdaIgra.Domain.Validation;
+namespace KogdaIgra.Services.Validation;
 
 /// <summary>Ошибка ввода, привязанная к полю формы.</summary>
 /// <param name="Field">Имя свойства входной модели (<c>nameof(...)</c>) — по нему UI ставит ошибку к полю.</param>
