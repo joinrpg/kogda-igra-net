@@ -23,7 +23,8 @@
 
 ### 1. Платформа — .NET 11
 
-Репозиторий переводится на `net11.0` и SDK `11.0.100` (`global.json`, `Directory.Build.props`).
+Репозиторий переводится на `net11.0` и SDK `11.0.100` (`global.json`, `Directory.Build.props`) —
+отдельным PR перед моделью ([#54](https://github.com/joinrpg/kogda-igra-net/pull/54)).
 Причины две, и каждой достаточно:
 
 - `JoinRpg.Common.PrimitiveTypes` с версии 2026.9.760 сам собран под `net11.0`;
