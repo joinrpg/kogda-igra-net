@@ -1,0 +1,58 @@
+# Реестр расхождений
+
+Места, где порт сознательно **не** повторяет PHP-оригинал. Основание —
+[ADR 0003, раздел 7](adr003-application-structure.md#7-реестр-расхождений): «1=1» из ADR 0001 —
+правило с исключениями, и исключения перечисляются здесь, а не решаются каждый раз заново.
+
+Правила:
+
+- Каждая запись — что делает PHP, что делает порт, почему, ссылка на issue.
+- Compat-тест, закрепляющий поведение, которое порт не воспроизводит, при появлении .NET-реализации
+  помечается `[PhpOnly(reason, issue)]` (ADR 0003). В колонке «Тесты» — какие именно.
+- Расхождение, которое ещё обсуждается, сюда не попадает — оно живёт в
+  [вопросах по доменной модели](domain-model-questions.md) до решения.
+- Если баг починили в PHP, запись удаляется: поведение снова «1=1», тест переписывается под
+  исправленный оригинал (так было с `/archive/`, [#69](https://github.com/joinrpg/kogda-igra/issues/69)).
+
+## Поломки PHP: порт работает, а не падает
+
+| Где | PHP | Порт | Issue | Тесты |
+|---|---|---|---|---|
+| `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | рабочая интеграция | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint` |
+| `/photo/preview/<id>` | 404, обработчика нет | отдаёт превью | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
+| `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests` (весь класс) |
+| `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes` |
+| `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`) | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
+| `/help-needed/` | обрывается на fatal error (не подключён `logic.php`) | страница целиком | [#82](https://github.com/joinrpg/kogda-igra/issues/82) | `PhotoAndHelpTests.HelpNeededPageIsTruncatedByFatalError` |
+| Удаление фото (`delete_photo`) | `DELETE ki_photo FROM ki_photo` — синтаксис MySQL, транзакция откатывается, фото остаётся; в журнал (если бы дошло) — тип 15 «Добавлен» | фото удаляется, в журнал — 17 «Удален фотоотчет» | [#153](https://github.com/joinrpg/kogda-igra/issues/153) | нет |
+| «Стереть запросы от IP» (`remove_by_ip`, `/lenta/ip/`) | `UPDATE … INNER JOIN` — синтаксис MySQL, падает | кнопки и операции нет | [#155](https://github.com/joinrpg/kogda-igra/issues/155) | нет |
+| Заявки allrpg.info (`/edit/zayavka/allrpg/`, «Заявиться» и iframe на странице игры) | синхронизация мертва с 2022 года, кнопка не показывается ни у одной игры | страницы, кнопки и `ki_zayavka_allrpg` нет | [#162](https://github.com/joinrpg/kogda-igra/issues/162) | `PhotoAndHelpTests.AllrpgSubmissionQueueRequiresModerator` |
+
+## Маршрутизация
+
+| Где | PHP | Порт | Тесты |
+|---|---|---|---|
+| `/edit/users/?id=…`, `/help-needed/email/?id=…` | правило `.htaccess` без флага `[QSA]` совпадает с пустым id и затирает строку запроса; `/edit/users/` при этом отдаёт текст ошибки Postgres с HTTP 200 | id из строки запроса принимается | `UserAdminTests.QueryStringFormLeaksDatabaseError`, `PhotoAndHelpTests.HelpNeededFormIgnoresQueryStringId` |
+
+## Безопасность
+
+| Где | PHP | Порт | Тесты |
+|---|---|---|---|
+| Все POST-формы | принимает `application/x-www-form-urlencoded` без защиты от CSRF | antiforgery-токен — **отдельным шагом** после «1=1» (ADR 0003, раздел 6) | `EditGameTests`, `AddGameApiTests`, `ReviewEditingTests` — правятся вместе с включением |
+
+## Доменные правила
+
+| Правило | PHP | Порт | Решение |
+|---|---|---|---|
+| Событие «Изменено описание игры» (`do_game_update`) | соцсети сравниваются уже в SQL-кавычках, пустое число игроков — строкой `'NULL'`; у игры с любой соцсетью или без числа игроков событие пишется при каждом сохранении | `Game.IsDescriptionChanged` сравнивает значения честно | [вопрос 14](domain-model-questions.md) |
+| Даты при слиянии (`do_game_merge`) | из-за `$order = 1;` даты дубликата встают сразу после текущей в обратном порядке | `GameSchedule.Absorb`: история по убыванию даты начала | [#154](https://github.com/joinrpg/kogda-igra/issues/154), вопрос 17 |
+| Счётчики при слиянии | `review_count`/`photo_count` не пересчитываются | `IGameRepository.SaveMerge` пересчитывает у обеих игр | [#154](https://github.com/joinrpg/kogda-igra/issues/154), вопрос 18 |
+| Удаление последней даты (`do_deletedate`) | разрешено; игра пропадает со всего сайта, включая формы редактора | `GameSchedule.Remove` запрещает | [#156](https://github.com/joinrpg/kogda-igra/issues/156), вопрос 23 |
+| Редирект слитой игры (`game/index.php`) | не срабатывает: у слитой записи нет дат, `get_game_by_id` её не находит | `GameLookup<T>.Redirect` ищется без дат | [#163](https://github.com/joinrpg/kogda-igra/issues/163), вопрос 6 |
+| Сохранение формы слитой игры (`do_game_update`) | `deleted_flag = 0` и событие «Игра восстановлена», редирект остаётся (сейчас недостижимо: форма слитой игры не открывается) | слитая запись — не `Game`, состояние невыразимо | [#157](https://github.com/joinrpg/kogda-igra/issues/157), вопрос 24 |
+| Длительность `time = 0` (875 дат в проде) | конец игры на день раньше начала | Dal читает как однодневную игру | [#161](https://github.com/joinrpg/kogda-igra/issues/161), вопрос 6 |
+| «Игра прошла» (`GameDate::is_passed`, очередь `passed`) | календарь и страница игры — с полуночи последнего дня, очередь — со следующего | одно правило `GameDate.IsOver`: со следующего дня после окончания | [#158](https://github.com/joinrpg/kogda-igra/issues/158), вопрос 20 |
+| Пересечения дат (`get_intersections`) | сравнение с `begin + time` — днём после окончания | `GameDate.Overlaps`: только общие дни | [#158](https://github.com/joinrpg/kogda-igra/issues/158), вопрос 19 |
+| Ссылка allrpg в предложении игры (`add_uri`) | распознаётся только `http://` | любая схема или без неё, разбор как URL | [#159](https://github.com/joinrpg/kogda-igra/issues/159), вопрос 27 |
+| YouTube в фотоотчётах (`media.php`) | только `watch?v=`, id — весь хвост строки; `youtu.be` — как фото | `watch?v=`, `youtu.be/`, `embed/`, `shorts/`; без id — просто ссылка | [#160](https://github.com/joinrpg/kogda-igra/issues/160), вопрос 28 |
+| Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription`: не пустое, не длиннее 100 | вопрос 35 |

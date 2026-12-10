@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unit-тесты чистых правил домена. Это не compat-тесты: правила здесь — перенос PHP-функций,
+    и каждый тест ссылается на функцию-источник. Поведение сайта целиком по-прежнему проверяет
+    KogdaIgra.CompatTests.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Domain\KogdaIgra.Domain.csproj" />
+  </ItemGroup>
+</Project>

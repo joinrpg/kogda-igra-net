@@ -135,6 +135,9 @@ configurationBuilder.Properties<GameIdentification>()
 `KogdaIgraIdentification` из пакета не используем: это идентификатор **наших** игр на стороне
 joinrpg, у нас для этого `GameIdentification`.
 
+> Пересмотрено в [ADR 0004](adr004-domain-model.md), раздел 6: игра — `KogdaIgraIdentification`
+> из пакета, а пользователь — собственный `SiteUserIdentification`, не `UserIdentification`.
+
 ### 4. Инфраструктура — из `JoinRpg.Common.WebInfrastructure`
 
 Берём целиком, по образцу `Twilight.Web/Program.cs`:
@@ -207,7 +210,7 @@ antiforgery-токен, и тесты на них упадут. Решение: 
 
 ### 7. Реестр расхождений
 
-Заводится `docs/divergences.md` — список мест, где порт сознательно **не** повторяет PHP,
+Заводится [`docs/divergences.md`](divergences.md) — список мест, где порт сознательно **не** повторяет PHP,
 с причиной и ссылкой на issue. Туда попадают семь известных поломок, потеря строки запроса
 в правилах `.htaccess` без флага `[QSA]` (`/edit/users/`, `/help-needed/email/`) и включение
 antiforgery.
