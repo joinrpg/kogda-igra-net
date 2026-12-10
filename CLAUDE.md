@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## О проекте
 
 kogda-igra.ru — календарь ролевых игр (LARP). Сайт существует как PHP-приложение; этот репозиторий —
-порт на ASP.NET Core 10.
+порт на ASP.NET Core 11 (`net11.0`).
 
 Стратегия порта — «1=1»: сначала буквально повторить существующее поведение, идиоматичная
 архитектура потом. Основание — [docs/adr001-repo-and-testing-strategy.md](docs/adr001-repo-and-testing-strategy.md).
