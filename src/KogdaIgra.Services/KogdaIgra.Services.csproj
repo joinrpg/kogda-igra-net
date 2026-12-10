@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Сценарии пользователя (ADR 0003, раздел 1): одна операция = один метод, плюс разбор форм в
+    доменные значения. Зависит только от Domain: ни ASP.NET, ни EF Core здесь быть не должно.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Domain\KogdaIgra.Domain.csproj" />
+  </ItemGroup>
+</Project>

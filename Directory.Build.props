@@ -4,7 +4,7 @@
         <Authors>Leonid Tsarev and Co</Authors>
         <Company>kogda-igra.ru</Company>
 
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
 
@@ -17,7 +17,8 @@
 
         <GenerateDocumentationFile>True</GenerateDocumentationFile>
         <!-- CS1591: missing XML comment for publicly visible type or member -->
-        <NoWarn>$(NoWarn);CS1591</NoWarn>
+        <!-- CS1573: у record документированы не все позиционные параметры — документируем только неочевидные -->
+        <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
 
         <!-- Именно TreatWarningsAsErrors: WarningsAsErrors принимает список ID, а не булево -->
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
