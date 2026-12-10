@@ -5,12 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## О проекте
 
 kogda-igra.ru — календарь ролевых игр (LARP). Сайт существует как PHP-приложение; этот репозиторий —
-порт на ASP.NET Core 10.
+порт на ASP.NET Core 11 (`net11.0`, см. [ADR 004](docs/adr004-domain-model.md)).
 
 Стратегия порта — «1=1»: сначала буквально повторить существующее поведение, идиоматичная
 архитектура потом. Основание — [docs/adr001-repo-and-testing-strategy.md](docs/adr001-repo-and-testing-strategy.md).
 
-Сейчас в репозитории есть только compat-харнесс (`src/KogdaIgra.CompatTests`). Портала ещё нет.
+Сейчас в репозитории есть compat-харнесс (`src/KogdaIgra.CompatTests`) и доменная модель
+(`src/KogdaIgra.Domain` + unit-тесты правил `src/KogdaIgra.Domain.Tests`, см.
+[docs/domain-model.md](docs/domain-model.md)). Портала ещё нет.
 
 ## Где исходник
 
@@ -48,6 +50,9 @@ dotnet test                                         # Все тесты
 Если тест невозможно прогнать против PHP-версии — это повод остановиться и подумать, а не повод
 написать тест «только для .NET». Скорее всего, либо тест проверяет не то, либо харнесс чего-то не умеет.
 
+- Исключение — `KogdaIgra.Domain.Tests`: unit-тесты чистых правил домена без сайта. Каждое правило там —
+  перенос конкретной PHP-функции, и тест называет её в комментарии; поведение сайта целиком по-прежнему
+  закрепляют только compat-тесты.
 - Тестовый фреймворк — **TUnit** на Microsoft.Testing.Platform, см.
   [docs/adr002-test-stack.md](docs/adr002-test-stack.md). Это сознательно не xUnit, как в joinrpg-net;
   API другой, по памяти из joinrpg писать нельзя.

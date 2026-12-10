@@ -1,0 +1,155 @@
+using KogdaIgra.Domain.Calendar;
+using KogdaIgra.Domain.Games;
+using KogdaIgra.Domain.Geography;
+using KogdaIgra.Domain.Journal;
+using KogdaIgra.Domain.Media;
+using KogdaIgra.Domain.Reviews;
+using KogdaIgra.Domain.Suggestions;
+using KogdaIgra.Domain.Users;
+
+namespace KogdaIgra.Domain.Repositories;
+
+// Интерфейсы хранилища (ADR 0003: объявлены в Domain, реализованы в Dal). Чтение возвращает
+// доменные типы и read-модели, запись принимает агрегаты целиком. Транзакцию и пересчёт
+// денормализованных полей (review_count, photo_count, ki_years_cache) держит реализация.
+
+public interface IGameRepository
+{
+    /// <summary>Игра в любом состоянии модерации, редирект слитой записи или ничего (запись без дат — тоже ничего).</summary>
+    Task<GameLookup<Game>> GetGame(KogdaIgraIdentification id, CancellationToken ct);
+
+    Task<GameLookup<GameCard>> GetCard(KogdaIgraIdentification id, bool includeHistory, CancellationToken ct);
+
+    Task<IReadOnlyList<GameListItem>> List(GameListQuery query, CancellationToken ct);
+
+    Task<GameListItem?> FindByAllrpgEvent(AllrpgEventIdentification eventId, CancellationToken ct);
+
+    /// <summary>Годы, в которых есть опубликованные игры (<c>ki_years_cache</c>); <see langword="null"/> — все регионы.</summary>
+    Task<IReadOnlyList<int>> GetYears(RegionIdentification? region, CancellationToken ct);
+
+    /// <summary>
+    /// Изменённые после <paramref name="since"/> игры для API (<c>get_games_by_timestamp</c>):
+    /// id, состояние модерации или редирект и время последнего изменения. Даты здесь не нужны, поэтому
+    /// слитые записи в выборку попадают; <see cref="GameLookup{T}.NotFound"/> не встречается.
+    /// </summary>
+    Task<IReadOnlyList<(KogdaIgraIdentification Id, GameLookup<GameModeration> State, DateTimeOffset UpdatedAt)>> GetChangedSince(
+        DateTimeOffset since,
+        CancellationToken ct);
+
+    Task<KogdaIgraIdentification> Add(NewGame game, IReadOnlyList<UpdateLogRecord> events, CancellationToken ct);
+
+    /// <summary>Сохраняет игру целиком (поля, расписание, модерацию) и записи журнала в одной транзакции.</summary>
+    Task Save(Game game, IReadOnlyList<UpdateLogRecord> events, CancellationToken ct);
+
+    /// <summary>
+    /// Слияние: сохраняет основную игру (с перенесёнными датами), превращает дубликат в редирект
+    /// (<c>deleted_flag = 1</c>, <c>redirect_id</c>), переносит его рецензии и фото и пересчитывает
+    /// <c>review_count</c>/<c>photo_count</c> у обеих записей.
+    /// </summary>
+    Task SaveMerge(Game survivor, KogdaIgraIdentification duplicate, CancellationToken ct);
+
+    Task UpdateVkLikes(KogdaIgraIdentification id, int likes, CancellationToken ct);
+}
+
+public interface IGeographyRepository
+{
+    Task<IReadOnlyList<Region>> GetRegions(CancellationToken ct);
+
+    Task<IReadOnlyList<SubRegion>> GetSubRegions(CancellationToken ct);
+
+    Task<IReadOnlyList<Polygon>> GetPolygons(CancellationToken ct);
+
+    Task<IReadOnlyList<GameType>> GetGameTypes(CancellationToken ct);
+
+    Task<PolygonIdentification> SavePolygon(Polygon polygon, IReadOnlyList<UpdateLogRecord> events, CancellationToken ct);
+
+    Task DeletePolygon(PolygonIdentification id, UpdateLogRecord @event, CancellationToken ct);
+}
+
+public interface IReviewRepository
+{
+    Task<IReadOnlyList<ReviewView>> GetForGame(KogdaIgraIdentification gameId, bool includeHidden, CancellationToken ct);
+
+    Task<IReadOnlyList<ReviewView>> GetForAuthor(SiteUserIdentification authorId, CancellationToken ct);
+
+    Task<ReviewIdentification> Add(Review review, CancellationToken ct);
+
+    Task SetVisibility(ReviewIdentification id, bool isVisible, CancellationToken ct);
+}
+
+public interface IPhotoRepository
+{
+    Task<PhotoView?> Get(PhotoIdentification id, CancellationToken ct);
+
+    Task<IReadOnlyList<PhotoView>> GetForGame(KogdaIgraIdentification gameId, CancellationToken ct);
+
+    Task<IReadOnlyList<PhotoView>> GetForAuthor(SiteUserIdentification authorId, CancellationToken ct);
+
+    Task<PhotoIdentification> Save(Photo photo, CancellationToken ct);
+
+    Task Delete(PhotoIdentification id, CancellationToken ct);
+}
+
+public interface IUserRepository
+{
+    Task<SiteUser?> Get(SiteUserIdentification id, CancellationToken ct);
+
+    Task<SiteUser?> FindByName(string username, CancellationToken ct);
+
+    Task<SiteUser?> FindByEmail(Email email, CancellationToken ct);
+
+    Task<IReadOnlyList<SiteUser>> GetAll(CancellationToken ct);
+
+    /// <summary>Находит пользователя по имени или заводит заглушку без почты (<c>get_user_id_from_name</c>).</summary>
+    Task<SiteUserIdentification> GetOrCreatePlaceholder(string username, CancellationToken ct);
+
+    Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
+
+    Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
+
+    /// <summary>
+    /// Привязывает текстового автора ко всем его рецензиям и фото (<c>update_author_to_user</c>).
+    /// </summary>
+    Task LinkAuthor(Authors.AuthorName author, SiteUserIdentification userId, CancellationToken ct);
+}
+
+public interface IUpdateLogRepository
+{
+    Task<IReadOnlyList<UpdateFeedItem>> GetFeed(UpdateFeedQuery query, CancellationToken ct);
+
+    Task<IReadOnlyList<EditorStatistics>> GetEditorStatistics(TimeSpan period, CancellationToken ct);
+}
+
+/// <summary>Ленты изменений (<c>/lenta/*</c>). Все, кроме IP, ограничены последними тремя месяцами.</summary>
+public closed record UpdateFeedQuery
+{
+    public sealed record All : UpdateFeedQuery;
+
+    public sealed record Polygons : UpdateFeedQuery;
+
+    public sealed record Photos(SiteUserIdentification? ExcludedUser) : UpdateFeedQuery;
+
+    public sealed record ByUser(SiteUserIdentification UserId) : UpdateFeedQuery;
+
+    public sealed record AllExceptUser(SiteUserIdentification UserId) : UpdateFeedQuery;
+
+    public sealed record ByIpAddress(string IpAddress) : UpdateFeedQuery;
+
+    /// <summary>Публичный блок «что нового»: анонсируемые события за две недели, до трёх штук.</summary>
+    public sealed record Advertised : UpdateFeedQuery;
+}
+
+public interface ISuggestionRepository
+{
+    Task<IReadOnlyList<GameSuggestion>> GetUnresolved(int limit, CancellationToken ct);
+
+    Task<GameSuggestion?> Get(GameSuggestionIdentification id, CancellationToken ct);
+
+    /// <summary>
+    /// Добавляет ссылку, если такой ещё нет (для allrpg — если игры с этим событием ещё нет).
+    /// <see langword="null"/> — дубликат, ничего не добавлено.
+    /// </summary>
+    Task<GameSuggestionIdentification?> AddIfNew(GameSuggestionSource source, CancellationToken ct);
+
+    Task Resolve(GameSuggestionIdentification id, CancellationToken ct);
+}
