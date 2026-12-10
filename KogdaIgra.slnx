@@ -17,9 +17,11 @@
   <Project Path="src/KogdaIgra.Dal/KogdaIgra.Dal.csproj" />
   <Project Path="src/KogdaIgra.Domain/KogdaIgra.Domain.csproj" />
   <Project Path="src/KogdaIgra.Portal/KogdaIgra.Portal.csproj" />
+  <Project Path="src/KogdaIgra.Services/KogdaIgra.Services.csproj" />
   <Folder Name="/Tests/">
     <Project Path="src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj" />
     <Project Path="src/KogdaIgra.Dal.Tests/KogdaIgra.Dal.Tests.csproj" />
     <Project Path="src/KogdaIgra.Domain.Tests/KogdaIgra.Domain.Tests.csproj" />
+    <Project Path="src/KogdaIgra.Services.Tests/KogdaIgra.Services.Tests.csproj" />
   </Folder>
 </Solution>
