@@ -13,16 +13,15 @@
 
 | Папка | Что внутри |
 |---|---|
-| `Ids/` | Типизированные ключи `[TypedEntityId]` — по одному на таблицу и два внешних (allrpg.info) |
-| `Games/` | Агрегат `Game` и его части, статусы, расписание, модерация, ввод формы |
+| `Ids/` | Типизированные ключи `[TypedEntityId]` — по одному на таблицу и внешний `AllrpgEventIdentification`; id игры — пакетный `KogdaIgraIdentification` |
+| `Games/` | Агрегат `Game` и его части, статусы, расписание, модерация, `GameLookup` |
 | `Geography/` | `Region`, `SubRegion`, `Polygon`, фильтр регионов |
 | `Reviews/`, `Media/`, `Authors/` | Рецензии, фото/видео, автор-объединение `ContentAuthor` |
 | `Users/` | `SiteUser`, привилегии, `Viewer` — все проверки прав |
 | `Journal/` | Журнал изменений `ki_updates`: типы событий, субъекты, правило схлопывания |
-| `Suggestions/`, `Allrpg/` | Ссылки на анонсы от посетителей, проекты с заявками на allrpg.info |
+| `Suggestions/` | Ссылки на анонсы от посетителей |
 | `Problems/` | Очереди проблем `/edit/problems/*` как чистые предикаты |
 | `Calendar/` | Часы календаря, read-модели для гридов и карточек, запросы списков, статистика |
-| `Validation/` | `InputResult<T>`, `FieldError` — ответ формам |
 | `Repositories/` | Интерфейсы хранилища (реализация будет в `KogdaIgra.Dal`) |
 
 ## Агрегат «Игра»
@@ -165,7 +164,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant Portal
-    participant Service as Services (будущий)
+    participant Service as KogdaIgra.Services
     participant Game
     participant Policy as UpdateLogPolicy
     participant Repo as IGameRepository
@@ -257,7 +256,7 @@ classDiagram
 
 | Сценарий | Тип | Откуда |
 |---|---|---|
-| Форма игры (ввод) | `GameInput` → `InputResult<GameDescription>`, `GameEditorialData`, `InputResult<GameDate>` | Portal перекладывает свою модель формы в `GameInput` |
+| Форма игры (ввод) | `GameInput` → `InputResult<GameDescription>`, `GameEditorialData`, `InputResult<GameDate>` | `KogdaIgra.Services`: Portal перекладывает свою модель формы в `GameInput` |
 | Форма игры (начальные значения) | `Game` — по секциям `Description` / `Editorial` / `Schedule` | `IGameRepository.GetGame` → `GameLookup<Game>` |
 | Новая игра | `NewGame.ByEditor` / `NewGame.ByVisitor` | |
 | Карточка `/game/{id}` | `GameCard` = `GameListItem` + рецензии + медиа + пересечения + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
@@ -296,7 +295,7 @@ classDiagram
 
 ## Что уже покрыто тестами
 
-`KogdaIgra.Domain.Tests` — 53 unit-теста на правила, перенесённые из PHP: «текущий год» и
+`KogdaIgra.Domain.Tests` — 51 unit-тест на правила, перенесённые из PHP: «текущий год» и
 московское время, «прошла» и пересечения дат, операции расписания (включая слияние), порядок событий
 журнала при сохранении, схлопывание журнала, нормализация соцсетей, разбор ссылок allrpg и медиа,
 права фотографа, очереди проблем. Каждый тест ссылается на функцию-источник в PHP, а где порт

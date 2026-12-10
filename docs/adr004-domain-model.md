@@ -42,7 +42,7 @@
 | `DisplayedStatus` | `closed record`: AsIs(Status) / ProbablyPassed / Rescheduled | «Прошла?» и «Перенесена!» — не статусы БД |
 | `Actor`, `UpdateSubject` | `closed record` | Набор nullable-колонок `ki_updates`, из которых заполнена одна-две |
 | `ReviewLocation`, `MediaLink`, `GameSuggestionSource` | `closed record` | Одна строка в БД, смысл угадывается правилом — правило переехало в фабрику |
-| `Viewer`, `RegionFilter`, `GameListQuery`, `UpdateFeedQuery`, `InputResult<T>` | `closed record` | Варианты запроса/результата с разными параметрами |
+| `Viewer`, `RegionFilter`, `GameListQuery`, `UpdateFeedQuery` (и `InputResult<T>` в Services) | `closed record` | Варианты запроса/результата с разными параметрами |
 | `ContentAuthor` | `union (SiteUserIdentification, AuthorName)` | Оба варианта — уже готовые типы, обёртка не нужна |
 | `GameStatus`, `UpdateType`, `Privilege`, `GameVisibility`, `PolygonKind` | `enum` + extension-свойства C# 14 | Значения = id в БД, нужны формам (выпадающий список) и гриду; данных у вариантов нет |
 
@@ -86,12 +86,17 @@
 `GameIdentification`. Здесь нумерация одна: это `ki_games.id`, и тем же номером игру знают joinrpg.ru
 и `KogdaIgraClient`. Свой тип дал бы только мост-конвертер на каждой границе.
 
-### 7. Формы получают сырой ввод и ошибки по полям
+### 7. Разбор форм — в Services, правила значений — в домене
 
-Домен не содержит изменяемых моделей форм. Portal биндит форму в свою модель, перекладывает в
-`GameInput` (только примитивы) и получает `InputResult<T>`: `Valid(value)` или
-`Invalid(FieldError[])`, где `FieldError.Field` — `nameof` свойства. Нормализация (trim, хэндлы
-соцсетей, `0` игроков → `null`) — та же, что в `do_game_update`.
+Домен не знает про формы. В нём — правила самих значений, независимые от того, откуда значение
+пришло: длина названия (`GameName`), нормализация хэндлов соцсетей (`SocialHandle`), длительность
+не меньше дня (`GameDate.FromUserInput`), распознавание ссылок (`MediaLink.Parse`,
+`GameSuggestionSource.Parse` — их применяют и к строкам из БД).
+
+Раскладка формы по частям агрегата и ошибки по полям — в `KogdaIgra.Services`. Portal биндит форму
+в свою модель, перекладывает в `GameInput` (только примитивы) и получает `InputResult<T>`:
+`Valid(value)` или `Invalid(FieldError[])`, где `FieldError.Field` — `nameof` свойства `GameInput`.
+Нормализация (trim, хэндлы соцсетей, `0` игроков → `null`) — та же, что в `do_game_update`.
 
 ### 8. Read-модели — композиция агрегата и справочников
 
@@ -164,6 +169,8 @@ allrpg (`ki_zayavka_allrpg`), колонки, которые в проде вс�
 **Формы.**
 - *Изменяемые классы форм с DataAnnotations в домене* — тянут `System.ComponentModel.DataAnnotations`
   и логику биндинга в домен; ошибки по полям `FieldError` дают то же без зависимости.
+- *`GameInput` и `InputResult` в домене* — так было в первой версии. Но имена полей формы и то, какие
+  поля приходят одной формой, — забота сценария, а не модели; домену достаточно правил значений.
 
 ## Последствия
 
