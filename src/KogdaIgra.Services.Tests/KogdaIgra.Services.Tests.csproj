@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unit-тесты Services без сайта и без БД: разбор форм. Тест правила, перенесённого из PHP,
+    называет функцию-источник.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Services\KogdaIgra.Services.csproj" />
+  </ItemGroup>
+</Project>
