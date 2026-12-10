@@ -11,7 +11,8 @@ public enum UpdateType
     GameDeleted = 3,
     GameDateChanged = 5,
 
-    /// <summary>Наследие bastilia: новостей на сайте больше нет.</summary>
+    /// <summary>Наследие bastilia: новостей на сайте больше нет. Значение нужно только для чтения старых записей журнала.</summary>
+    [Obsolete("Новостей на сайте больше нет: новых записей этого типа не создаём")]
     NewsAdded = 6,
 
     GameRestored = 7,
@@ -41,6 +42,8 @@ public enum UpdateType
 /// <summary>
 /// Флаги типа события — перенос колонок <c>ki_update_types</c>.
 /// </summary>
+// Правила обязаны разбирать и NewsAdded: старые записи журнала этого типа читаются.
+#pragma warning disable CS0618
 public static class UpdateTypeRules
 {
     extension(UpdateType type)
@@ -101,3 +104,4 @@ public static class UpdateTypeRules
         };
     }
 }
+#pragma warning restore CS0618
