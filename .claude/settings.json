@@ -7,13 +7,35 @@
       "Bash(dotnet format*)",
       "Bash(dotnet restore*)",
       "Bash(dotnet publish*)",
+      "Bash(dotnet tool restore*)",
       "Bash(docker compose*)",
       "Bash(docker ps*)",
       "Bash(docker images*)",
       "Bash(gh pr:*)",
       "Bash(gh run view:*)",
+      "PowerShell(dotnet build*)",
+      "PowerShell(dotnet run*)",
+      "PowerShell(dotnet test*)",
+      "PowerShell(dotnet format*)",
+      "PowerShell(dotnet restore*)",
+      "PowerShell(dotnet publish*)",
+      "PowerShell(dotnet tool restore*)",
+      "PowerShell(docker compose*)",
+      "PowerShell(docker ps*)",
+      "PowerShell(docker images*)",
+      "PowerShell(gh pr:*)",
+      "PowerShell(gh run view:*)",
+      "mcp__cwm-roslyn-navigator__*",
       "WebFetch",
       "WebSearch"
+    ],
+    "ask": [
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr -R:*)",
+      "Bash(gh pr --repo:*)",
+      "PowerShell(gh pr merge:*)",
+      "PowerShell(gh pr -R:*)",
+      "PowerShell(gh pr --repo:*)"
     ]
   }
 }
