@@ -22,7 +22,7 @@
         <!-- Именно TreatWarningsAsErrors: WarningsAsErrors принимает список ID, а не булево -->
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
-        <!-- Внедряет commit sha в AssemblyInformationalVersion через Microsoft.SourceLink.GitHub -->
+        <!-- Source Link и commit sha в AssemblyInformationalVersion даёт сам SDK (с .NET 8), отдельный пакет не нужен -->
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
     </PropertyGroup>
     <!--
@@ -34,6 +34,5 @@
     </ItemGroup>
     <ItemGroup>
         <GlobalPackageReference Include="ReferenceTrimmer" Version="3.5.13" />
-        <GlobalPackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.401" />
     </ItemGroup>
 </Project>
