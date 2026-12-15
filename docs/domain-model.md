@@ -19,7 +19,7 @@
 | `Reviews/`, `Media/`, `Authors/` | Рецензии, фото/видео, автор-объединение `ContentAuthor` |
 | `Users/` | `SiteUser`, привилегии, `Viewer` — все проверки прав |
 | `Journal/` | Журнал изменений `ki_updates`: типы событий, субъекты, правило схлопывания |
-| `Suggestions/`, `Allrpg/` | Ссылки на анонсы от посетителей, проекты с заявками на allrpg.info |
+| `Suggestions/` | Ссылки на анонсы от посетителей |
 | `Problems/` | Очереди проблем `/edit/problems/*` как чистые предикаты |
 | `Calendar/` | Часы календаря, read-модели для гридов и карточек, запросы списков, статистика |
 | `Validation/` | `InputResult<T>`, `FieldError` — ответ формам |
@@ -264,7 +264,7 @@ classDiagram
 | Форма игры (начальные значения) | `Game` — по секциям `Description` / `Editorial` / `Schedule` | `IGameRepository.GetGame` → `GameLookup<Game>` |
 | Новая игра | `NewGame.ByEditor` / `NewGame.ByVisitor` | |
 | Карточка `/game/{id}` | `GameCard` = `GameListItem` + рецензии + медиа + пересечения + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
-| Грид календаря | `GameListItem.ToCalendarEntries()` → `CalendarEntry` (одна строка на дату) | `List(GameListQuery.MainCalendar)` |
+| Грид календаря | `GameListItem.ToCalendarEntries(year)` → `CalendarEntry` (одна строка на дату этого года) | `List(GameListQuery.MainCalendar)` |
 | Очереди проблем, поиск, удалённые, модерация | `GameListItem` | `List(GameListQuery.*)` |
 | Бейджи проблем в гриде | `GameProblemDetector.Detect` | чистая функция |
 | Ленты `/lenta/*`, история | `UpdateFeedItem` | `IUpdateLogRepository.GetFeed` |
@@ -300,7 +300,7 @@ classDiagram
 
 ## Что уже покрыто тестами
 
-`KogdaIgra.Domain.Tests` — 53 unit-теста на правила, перенесённые из PHP: «текущий год» и
+`KogdaIgra.Domain.Tests` — 56 unit-тестов на правила, перенесённые из PHP: «текущий год» и
 московское время, «прошла» и пересечения дат, операции расписания (включая слияние), порядок событий
 журнала при сохранении, схлопывание журнала, нормализация соцсетей, разбор ссылок allrpg и медиа,
 права фотографа, очереди проблем. Каждый тест ссылается на функцию-источник в PHP, а где порт

@@ -96,7 +96,27 @@ public class GameEditingTests
 
         var invalid = await Assert.That(result).IsTypeOf<InputResult<GameDescription>.Invalid>();
         await Assert.That(invalid!.Errors.Select(e => e.Field)).IsEquivalentTo(
-            [nameof(GameInput.Name), nameof(GameInput.Email), nameof(GameInput.TypeId), nameof(GameInput.SubRegionId), nameof(GameInput.PolygonId)]);
+            [nameof(GameInput.Name), nameof(GameInput.Email), nameof(GameInput.TypeId), nameof(GameInput.SubRegionId)]);
+    }
+
+    // do_game_update пишет polygon = 0 как есть: это мета-полигон «Неизвестен».
+    [Test]
+    public async Task UnknownPolygonIsAccepted()
+    {
+        var result = new GameInput { Name = "Дракон", TypeId = 1, SubRegionId = 3, PolygonId = 0 }.ParseDescription();
+
+        var valid = await Assert.That(result).IsTypeOf<InputResult<GameDescription>.Valid>();
+        await Assert.That(valid!.Value.PolygonId).IsEqualTo(new PolygonIdentification(0));
+    }
+
+    [Test]
+    public async Task ForgedEditorialValuesReportFieldErrors()
+    {
+        var result = new GameInput { Status = (GameStatus)42, Visibility = (GameVisibility)7 }.ParseEditorial();
+
+        var invalid = await Assert.That(result).IsTypeOf<InputResult<GameEditorialData>.Invalid>();
+        await Assert.That(invalid!.Errors.Select(e => e.Field)).IsEquivalentTo(
+            [nameof(GameInput.Status), nameof(GameInput.Visibility)]);
     }
 
     [Test]
