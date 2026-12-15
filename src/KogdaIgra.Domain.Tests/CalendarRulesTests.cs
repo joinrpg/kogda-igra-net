@@ -1,5 +1,6 @@
 using KogdaIgra.Domain.Calendar;
 using KogdaIgra.Domain.Games;
+using KogdaIgra.Domain.Geography;
 
 namespace KogdaIgra.Domain.Tests;
 
@@ -58,6 +59,27 @@ public class CalendarRulesTests
     [Test]
     public async Task UserInputDurationIsAtLeastOneDay()
         => await Assert.That(DateRange.FromUserInput(new DateOnly(2026, 7, 15), 0).DurationDays).IsEqualTo(1);
+
+    // get_main_calendar: строки ki_game_date с date_part('year', begin) = $year — прежняя дата из
+    // другого года в календарь этого года не попадает.
+    [Test]
+    public async Task CalendarShowsOnlyDatesOfRequestedYear()
+    {
+        var december = DateRange.FromDuration(new DateOnly(2025, 12, 20), 2);
+        var january = DateRange.FromDuration(new DateOnly(2026, 1, 10), 2);
+        var game = TestGames.Create() with { Schedule = GameSchedule.Single(december).Postpone(january) };
+        var item = new GameListItem(
+            game,
+            new GameReferences(
+                new GameType(new GameTypeIdentification(1), "Ролевая игра", ShowInAllRegions: false, IsRealGame: true),
+                new Polygon(new PolygonIdentification(0), "Неизвестен", Region.Moskva, PolygonKind.Meta),
+                new RegionInfo(Region.Moskva, "Москва", "Мск"),
+                new MacroRegionInfo(MacroRegion.MoscowAndCenter, "Москва и Центр", "msk", IsExperimental: false)),
+            FirstReview: null);
+
+        await Assert.That(item.ToCalendarEntries(2026).Select(e => e.Date)).IsEquivalentTo([january]);
+        await Assert.That(item.ToCalendarEntries(2025).Select(e => e.IsCurrentDate)).IsEquivalentTo([false]);
+    }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {

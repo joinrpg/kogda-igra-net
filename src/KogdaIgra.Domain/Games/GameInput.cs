@@ -88,7 +88,11 @@ public sealed record GameInput
             errors.Add(new FieldError(nameof(SubRegionId), "Выберите регион"));
         }
 
-        AddIfNotPositive(errors, PolygonId, nameof(PolygonId), "Выберите полигон");
+        // 0 — мета-полигон «Неизвестен» (значение по умолчанию у новых игр, в проде у 1 947 игр): допустим.
+        if (PolygonId < 0)
+        {
+            errors.Add(new FieldError(nameof(PolygonId), "Выберите полигон"));
+        }
 
         if (errors.Count > 0 || name is null || region is not { } validRegion)
         {
@@ -107,13 +111,33 @@ public sealed record GameInput
             GameSocialLinks.FromUserInput(VkGroup, TelegramChannel, TelegramContact, LiveJournalCommunity, FacebookGroup)));
     }
 
-    public GameEditorialData ParseEditorial()
-        => new(
+    public InputResult<GameEditorialData> ParseEditorial()
+    {
+        // Значения приходят из выпадающих списков, но POST можно подделать: неизвестный статус уронил бы
+        // DisplayName при записи журнала.
+        var errors = ImmutableArray.CreateBuilder<FieldError>();
+        if (!Enum.IsDefined(Status))
+        {
+            errors.Add(new FieldError(nameof(Status), "Выберите статус игры"));
+        }
+
+        if (!Enum.IsDefined(Visibility))
+        {
+            errors.Add(new FieldError(nameof(Visibility), "Выберите, кому видна игра"));
+        }
+
+        if (errors.Count > 0)
+        {
+            return new InputResult<GameEditorialData>.Invalid(errors.ToImmutable());
+        }
+
+        return new InputResult<GameEditorialData>.Valid(new GameEditorialData(
             Status,
             Visibility,
             HideEmail,
             NullIfEmpty(EditorComment),
-            AllrpgEventId is > 0 and var allrpg ? new AllrpgEventIdentification(allrpg) : null);
+            AllrpgEventId is > 0 and var allrpg ? new AllrpgEventIdentification(allrpg) : null));
+    }
 
     public InputResult<DateRange> ParseFirstDate()
         => FirstDayStart is { } start

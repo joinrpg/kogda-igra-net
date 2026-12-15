@@ -37,9 +37,14 @@ public sealed record GameListItem(
 {
     public KogdaIgraIdentification Id => Game.Id;
 
-    /// <summary>Строки календаря: по одной на каждую дату игры, включая прежние.</summary>
-    public IEnumerable<CalendarEntry> ToCalendarEntries()
-        => Enumerable.Range(0, Game.Schedule.Dates.Length).Select(order => new CalendarEntry(this, order));
+    /// <summary>
+    /// Строки календаря года <paramref name="year"/>: по одной на каждую дату игры, включая прежние, если она
+    /// начинается в этом году (<c>get_main_calendar</c>: <c>date_part('year', kgd.begin) = $year</c>).
+    /// </summary>
+    public IEnumerable<CalendarEntry> ToCalendarEntries(int year)
+        => Enumerable.Range(0, Game.Schedule.Dates.Length)
+            .Where(order => Game.Schedule.Dates[order].Begin.Year == year)
+            .Select(order => new CalendarEntry(this, order));
 }
 
 /// <summary>

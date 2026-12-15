@@ -51,9 +51,9 @@ SELECT '9a' AS q,
        g.id,
        g.deleted_flag,
        length(g.email) - length(replace(g.email, '@', '')) AS at_count,
-       translate(g.email,
-                 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-',
-                 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx9999999999xx') AS shape
+       -- Маска: любой символ, кроме разделителей, → x. Перечнем символов (translate) не обойтись —
+       -- кириллица и прочий текст проходили бы как есть, поэтому здесь регулярное выражение.
+       regexp_replace(g.email, '[^@.,; ]', 'x', 'g') AS shape
 FROM ki_games g
 WHERE g.email LIKE '% %' OR g.email LIKE '%,%' OR g.email LIKE '%;%' OR g.email LIKE '%@%@%'
 ORDER BY g.id;
@@ -61,9 +61,7 @@ ORDER BY g.id;
 -- 9b. users.email без @: форма строки.
 SELECT '9b' AS q,
        u.user_id,
-       translate(u.email,
-                 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-',
-                 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx9999999999xx') AS shape,
+       regexp_replace(u.email, '[^@.,; ]', 'x', 'g') AS shape,  -- маска, как в 9a
        u.lastvisit
 FROM users u
 WHERE u.email <> '' AND position('@' IN u.email) = 0;

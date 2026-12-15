@@ -136,7 +136,8 @@ configurationBuilder.Properties<GameIdentification>()
 joinrpg, у нас для этого `GameIdentification`.
 
 > Пересмотрено в [ADR 0004](adr004-domain-model.md), раздел 6: игра — `KogdaIgraIdentification`
-> из пакета, а пользователь — собственный `SiteUserIdentification`, не `UserIdentification`.
+> из пакета, регионы — перечисления `Region`/`MacroRegion` из пакета вместо `SubRegionIdentification`/
+> `RegionIdentification`, а пользователь — собственный `SiteUserIdentification`, не `UserIdentification`.
 
 ### 4. Инфраструктура — из `JoinRpg.Common.WebInfrastructure`
 
