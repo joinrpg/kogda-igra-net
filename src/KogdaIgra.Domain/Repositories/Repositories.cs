@@ -25,7 +25,7 @@ public interface IGameRepository
     Task<GameListItem?> FindByAllrpgEvent(AllrpgEventIdentification eventId, CancellationToken ct);
 
     /// <summary>Годы, в которых есть опубликованные игры (<c>ki_years_cache</c>); <see langword="null"/> — все регионы.</summary>
-    Task<IReadOnlyList<int>> GetYears(RegionIdentification? region, CancellationToken ct);
+    Task<IReadOnlyList<int>> GetYears(MacroRegion? region, CancellationToken ct);
 
     /// <summary>
     /// Изменённые после <paramref name="since"/> игры для API (<c>get_games_by_timestamp</c>):
@@ -53,9 +53,10 @@ public interface IGameRepository
 
 public interface IGeographyRepository
 {
-    Task<IReadOnlyList<Region>> GetRegions(CancellationToken ct);
+    /// <summary>Макрорегионы без псевдорегиона «Все игры».</summary>
+    Task<IReadOnlyList<MacroRegionInfo>> GetMacroRegions(CancellationToken ct);
 
-    Task<IReadOnlyList<SubRegion>> GetSubRegions(CancellationToken ct);
+    Task<IReadOnlyList<RegionInfo>> GetRegions(CancellationToken ct);
 
     Task<IReadOnlyList<Polygon>> GetPolygons(CancellationToken ct);
 

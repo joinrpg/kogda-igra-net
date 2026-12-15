@@ -48,7 +48,7 @@ public class GameEditingTests
     [Test]
     public async Task OkGameIsShownAsProbablyPassedAfterItsLastDay()
     {
-        var game = TestGames.Create(date: new GameDate(TestGames.Today, 1));
+        var game = TestGames.Create(date: DateRange.FromDuration(TestGames.Today, 1));
 
         await Assert.That(game.GetDisplayedStatus(TestGames.Today)).IsEqualTo(new DisplayedStatus.AsIs(GameStatus.Ok));
         await Assert.That(game.GetDisplayedStatus(TestGames.Today.AddDays(1))).IsTypeOf<DisplayedStatus.ProbablyPassed>();
@@ -57,7 +57,7 @@ public class GameEditingTests
     [Test]
     public async Task VisitorSubmissionGoesToModerationWithDefaults()
     {
-        var game = NewGame.ByVisitor(TestGames.Description, new GameDate(TestGames.Today, 1));
+        var game = NewGame.ByVisitor(TestGames.Description, DateRange.FromDuration(TestGames.Today, 1));
 
         await Assert.That(game.RequiresModeration).IsTrue();
         await Assert.That(game.Editorial).IsEqualTo(GameEditorialData.ForVisitorSubmission);

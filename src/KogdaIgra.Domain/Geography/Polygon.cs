@@ -8,7 +8,7 @@ namespace KogdaIgra.Domain.Geography;
 public sealed record Polygon(
     PolygonIdentification Id,
     string Name,
-    SubRegionIdentification SubRegionId,
+    Region Region,
     PolygonKind Kind);
 
 public enum PolygonKind

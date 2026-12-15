@@ -14,7 +14,7 @@ public sealed record GameDescription(
     GameName Name,
     string? Site,
     GameTypeIdentification TypeId,
-    SubRegionIdentification SubRegionId,
+    Region Region,
     PolygonIdentification PolygonId,
     string MasterGroup,
     Email? Email,

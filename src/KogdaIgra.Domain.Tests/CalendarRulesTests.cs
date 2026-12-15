@@ -22,10 +22,11 @@ public class CalendarRulesTests
         await Assert.That(clock.CurrentYear).IsEqualTo(2027);
     }
 
+    // ki_game_date.time считается с единицы (GameDate::__construct: days = time - 1).
     [Test]
     public async Task DurationIsCountedFromOne()
     {
-        var date = new GameDate(new DateOnly(2026, 7, 15), 3);
+        var date = DateRange.FromDuration(new DateOnly(2026, 7, 15), 3);
         await Assert.That(date.End).IsEqualTo(new DateOnly(2026, 7, 17));
     }
 
@@ -34,11 +35,11 @@ public class CalendarRulesTests
     [Test]
     public async Task GameIsOverOnlyAfterItsLastDay()
     {
-        var date = new GameDate(new DateOnly(2026, 7, 15), 3);
+        var date = DateRange.FromDuration(new DateOnly(2026, 7, 15), 3);
         var lastDay = new DateOnly(2026, 7, 17);
 
-        await Assert.That(date.IsOver(lastDay)).IsFalse();
-        await Assert.That(date.IsOver(lastDay.AddDays(1))).IsTrue();
+        await Assert.That(date.HasEnded(lastDay)).IsFalse();
+        await Assert.That(date.HasEnded(lastDay.AddDays(1))).IsTrue();
     }
 
     // get_intersections. Расхождение (joinrpg/kogda-igra#158): PHP сравнивает с begin + time —
@@ -46,16 +47,17 @@ public class CalendarRulesTests
     [Test]
     public async Task GamesOverlapOnlyOnCommonDays()
     {
-        var first = new GameDate(new DateOnly(2026, 7, 15), 3);
+        var first = DateRange.FromDuration(new DateOnly(2026, 7, 15), 3);
 
-        await Assert.That(first.Overlaps(new GameDate(new DateOnly(2026, 7, 17), 1))).IsTrue();
-        await Assert.That(first.Overlaps(new GameDate(new DateOnly(2026, 7, 18), 1))).IsFalse();
-        await Assert.That(first.Overlaps(new GameDate(new DateOnly(2026, 7, 14), 1))).IsFalse();
+        await Assert.That(first.Overlaps(DateRange.FromDuration(new DateOnly(2026, 7, 17), 1))).IsTrue();
+        await Assert.That(first.Overlaps(DateRange.FromDuration(new DateOnly(2026, 7, 18), 1))).IsFalse();
+        await Assert.That(first.Overlaps(DateRange.FromDuration(new DateOnly(2026, 7, 14), 1))).IsFalse();
     }
 
+    // do_movedate: длительность меньше единицы поднимается до единицы.
     [Test]
     public async Task UserInputDurationIsAtLeastOneDay()
-        => await Assert.That(GameDate.FromUserInput(new DateOnly(2026, 7, 15), 0).DurationDays).IsEqualTo(1);
+        => await Assert.That(DateRange.FromUserInput(new DateOnly(2026, 7, 15), 0).DurationDays).IsEqualTo(1);
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {

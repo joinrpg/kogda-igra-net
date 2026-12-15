@@ -20,13 +20,8 @@ public partial record SiteUserIdentification(int Value);
 [TypedEntityId]
 public partial record GameTypeIdentification(int Value);
 
-/// <summary>Регион (<c>ki_regions.region_id</c>).</summary>
-[TypedEntityId]
-public partial record RegionIdentification(int Value);
-
-/// <summary>Субрегион — субъект РФ или страна (<c>ki_sub_regions.sub_region_id</c>).</summary>
-[TypedEntityId]
-public partial record SubRegionIdentification(int Value);
+// Регион и субрегион (ki_regions.region_id, ki_sub_regions.sub_region_id) — перечисления MacroRegion и
+// Region из пакета, см. Geography/Region.cs.
 
 /// <summary>Полигон (<c>ki_polygons.polygon_id</c>).</summary>
 [TypedEntityId]

@@ -13,7 +13,7 @@ namespace KogdaIgra.Domain.Games;
 public sealed record NewGame(
     GameDescription Description,
     GameEditorialData Editorial,
-    GameDate FirstDate,
+    DateRange FirstDate,
     GameModeration Moderation,
     UpdateType CreationEvent,
     GameSuggestionIdentification? ResolvesSuggestion)
@@ -22,7 +22,7 @@ public sealed record NewGame(
     public static NewGame ByEditor(
         GameDescription description,
         GameEditorialData editorial,
-        GameDate firstDate,
+        DateRange firstDate,
         GameSuggestionIdentification? fromSuggestion = null)
         => new(description, editorial, firstDate, GameModeration.Active, UpdateType.GameAdded, fromSuggestion);
 
@@ -30,7 +30,7 @@ public sealed record NewGame(
     /// Посетитель предлагает игру: на модерацию, редакторские поля по умолчанию,
     /// в журнале «Игра добавлена пользователем», редакторам — письмо «требуется модерация».
     /// </summary>
-    public static NewGame ByVisitor(GameDescription description, GameDate firstDate)
+    public static NewGame ByVisitor(GameDescription description, DateRange firstDate)
         => new(description, GameEditorialData.ForVisitorSubmission, firstDate, GameModeration.Pending, UpdateType.GameSuggested, null);
 
     /// <summary>Нужна ли игре проверка редактором.</summary>

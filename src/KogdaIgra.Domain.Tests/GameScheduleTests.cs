@@ -4,10 +4,10 @@ namespace KogdaIgra.Domain.Tests;
 
 public class GameScheduleTests
 {
-    private static readonly GameDate April = new(new DateOnly(2026, 4, 3), 2);
-    private static readonly GameDate May = new(new DateOnly(2026, 5, 1), 2);
-    private static readonly GameDate July = new(new DateOnly(2026, 7, 15), 3);
-    private static readonly GameDate August = new(new DateOnly(2026, 8, 10), 1);
+    private static readonly DateRange April = DateRange.FromDuration(new DateOnly(2026, 4, 3), 2);
+    private static readonly DateRange May = DateRange.FromDuration(new DateOnly(2026, 5, 1), 2);
+    private static readonly DateRange July = DateRange.FromDuration(new DateOnly(2026, 7, 15), 3);
+    private static readonly DateRange August = DateRange.FromDuration(new DateOnly(2026, 8, 10), 1);
 
     // do_movedate: все order + 1, новая дата с order = 0.
     [Test]
