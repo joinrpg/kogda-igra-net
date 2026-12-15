@@ -50,7 +50,7 @@ public static class GameProblemDetector
         var status = game.Status;
         var cancelled = status.IsCancelled;
 
-        if (status.IsFutureOnly && game.Schedule.Current.IsOver(today))
+        if (status.IsFutureOnly && game.Schedule.Current.HasEnded(today))
         {
             yield return GameProblem.PassedButNotMarked;
         }
@@ -88,6 +88,6 @@ public static class GameProblemDetector
 
     /// <summary>Попадает ли игра в очередь (вариант «только будущие» — <c>begin &gt; NOW()</c>).</summary>
     public static bool IsIn(ProblemQueue queue, Game game, PolygonKind polygonKind, DateOnly today)
-        => (!queue.FutureOnly || game.Schedule.Current.IsInFuture(today))
+        => (!queue.FutureOnly || !game.Schedule.Current.HasStarted(today))
             && Detect(game, polygonKind, today).Contains(queue.Problem);
 }

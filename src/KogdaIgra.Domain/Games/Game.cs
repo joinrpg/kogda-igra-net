@@ -31,7 +31,7 @@ public sealed record Game(
     /// уже закончился, превращается в «Прошла?».
     /// </summary>
     public DisplayedStatus GetDisplayedStatus(DateOnly today)
-        => Status.IsFutureOnly && Schedule.Current.IsOver(today)
+        => Status.IsFutureOnly && Schedule.Current.HasEnded(today)
             ? new DisplayedStatus.ProbablyPassed()
             : new DisplayedStatus.AsIs(Status);
 
@@ -110,7 +110,7 @@ public sealed record Game(
     /// Перенос даты. Как и в PHP, журнал не пишется (тип «Изменена дата игры» есть, но не используется),
     /// а мастерам уходит письмо.
     /// </summary>
-    public Game Reschedule(GameDate newDate, bool keepOldDate)
+    public Game Reschedule(DateRange newDate, bool keepOldDate)
         => this with { Schedule = keepOldDate ? Schedule.Postpone(newDate) : Schedule.CorrectCurrent(newDate) };
 }
 
