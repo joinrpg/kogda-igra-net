@@ -11,7 +11,7 @@ internal static class TestGames
         new GameName("Тестовая игра"),
         "example.com",
         new GameTypeIdentification(1),
-        new SubRegionIdentification(3),
+        Region.Moskva,
         new PolygonIdentification(900),
         "МГ Тестовая",
         new Email("mg@example.com"),
@@ -25,12 +25,12 @@ internal static class TestGames
         EditorComment: null,
         new AllrpgEventIdentification(12345));
 
-    public static Game Create(GameModeration? moderation = null, GameDate? date = null)
+    public static Game Create(GameModeration? moderation = null, DateRange? date = null)
         => new(
             new KogdaIgraIdentification(1),
             Description,
             Editorial,
-            GameSchedule.Single(date ?? new GameDate(new DateOnly(2026, 7, 15), 3)),
+            GameSchedule.Single(date ?? DateRange.FromDuration(new DateOnly(2026, 7, 15), 3)),
             moderation ?? GameModeration.Active,
             GameStats.Empty);
 }

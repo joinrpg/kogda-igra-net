@@ -20,6 +20,7 @@ public sealed record GameInput
 
     public int TypeId { get; init; }
 
+    /// <summary><c>sub_region_id</c> из формы; в домене — <see cref="Region"/>.</summary>
     public int SubRegionId { get; init; }
 
     public int PolygonId { get; init; }
@@ -82,10 +83,15 @@ public sealed record GameInput
         }
 
         AddIfNotPositive(errors, TypeId, nameof(TypeId), "Выберите тип игры");
-        AddIfNotPositive(errors, SubRegionId, nameof(SubRegionId), "Выберите регион");
+        var region = RegionMapping.ToRegion(SubRegionId);
+        if (region is null)
+        {
+            errors.Add(new FieldError(nameof(SubRegionId), "Выберите регион"));
+        }
+
         AddIfNotPositive(errors, PolygonId, nameof(PolygonId), "Выберите полигон");
 
-        if (errors.Count > 0 || name is null)
+        if (errors.Count > 0 || name is null || region is not { } validRegion)
         {
             return new InputResult<GameDescription>.Invalid(errors.ToImmutable());
         }
@@ -94,7 +100,7 @@ public sealed record GameInput
             name,
             NullIfEmpty(Site),
             new GameTypeIdentification(TypeId),
-            new SubRegionIdentification(SubRegionId),
+            validRegion,
             new PolygonIdentification(PolygonId),
             MasterGroup?.Trim() ?? "",
             email,
@@ -110,10 +116,10 @@ public sealed record GameInput
             NullIfEmpty(EditorComment),
             AllrpgEventId is > 0 and var allrpg ? new AllrpgEventIdentification(allrpg) : null);
 
-    public InputResult<GameDate> ParseFirstDate()
+    public InputResult<DateRange> ParseFirstDate()
         => FirstDayStart is { } start
-            ? new InputResult<GameDate>.Valid(GameDate.FromUserInput(start, DurationDays))
-            : new InputResult<GameDate>.Invalid([new FieldError(nameof(FirstDayStart), "Укажите день начала игры")]);
+            ? new InputResult<DateRange>.Valid(DateRange.FromUserInput(start, DurationDays))
+            : new InputResult<DateRange>.Invalid([new FieldError(nameof(FirstDayStart), "Укажите день начала игры")]);
 
     private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

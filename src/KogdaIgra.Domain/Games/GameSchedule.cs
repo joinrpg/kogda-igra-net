@@ -19,23 +19,23 @@ namespace KogdaIgra.Domain.Games;
 /// </remarks>
 public sealed record GameSchedule
 {
-    private GameSchedule(ImmutableArray<GameDate> dates) => Dates = dates;
+    private GameSchedule(ImmutableArray<DateRange> dates) => Dates = dates;
 
     /// <summary>Даты по порядку: индекс в массиве = <c>order</c> в БД.</summary>
-    public ImmutableArray<GameDate> Dates { get; }
+    public ImmutableArray<DateRange> Dates { get; }
 
     /// <summary>Текущая дата (<c>order = 0</c>).</summary>
-    public GameDate Current => Dates[0];
+    public DateRange Current => Dates[0];
 
     /// <summary>Прежние даты, с которых игру переносили (<c>order &gt; 0</c>), от свежей к старой.</summary>
-    public ImmutableArray<GameDate> Previous => Dates[1..];
+    public ImmutableArray<DateRange> Previous => Dates[1..];
 
     public bool WasRescheduled => Dates.Length > 1;
 
-    public static GameSchedule Single(GameDate date) => new([date]);
+    public static GameSchedule Single(DateRange date) => new([date]);
 
     /// <summary>Восстановление из хранилища. Пропуски в <c>order</c> схлопываются, порядок сохраняется.</summary>
-    public static GameSchedule FromOrdered(IEnumerable<GameDate> datesInOrder)
+    public static GameSchedule FromOrdered(IEnumerable<DateRange> datesInOrder)
     {
         var dates = datesInOrder.ToImmutableArray();
         return dates.IsEmpty
@@ -47,10 +47,10 @@ public sealed record GameSchedule
     /// Перенос с сохранением старой даты (<c>do_movedate</c>, галка «Сохранить старую дату в базе»):
     /// новая дата становится текущей, старая уходит в историю.
     /// </summary>
-    public GameSchedule Postpone(GameDate newDate) => new(Dates.Insert(0, newDate));
+    public GameSchedule Postpone(DateRange newDate) => new(Dates.Insert(0, newDate));
 
     /// <summary>Исправление текущей даты без следа в истории (<c>do_updatedate</c>).</summary>
-    public GameSchedule CorrectCurrent(GameDate newDate) => new(Dates.SetItem(0, newDate));
+    public GameSchedule CorrectCurrent(DateRange newDate) => new(Dates.SetItem(0, newDate));
 
     /// <summary>
     /// Удаление даты (<c>do_deletedate</c>). Последнюю дату удалить нельзя — расхождение с PHP: там
@@ -92,7 +92,7 @@ public sealed record GameSchedule
     /// (<see href="https://github.com/joinrpg/kogda-igra/issues/154">joinrpg/kogda-igra#154</see>).
     /// </remarks>
     public GameSchedule Absorb(GameSchedule other)
-        => new([Current, .. Previous.Concat(other.Dates).OrderByDescending(date => date.Start)]);
+        => new([Current, .. Previous.Concat(other.Dates).OrderByDescending(date => date.Begin)]);
 
     public bool Equals(GameSchedule? other) => other is not null && Dates.SequenceEqual(other.Dates);
 

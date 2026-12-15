@@ -12,7 +12,7 @@ namespace KogdaIgra.Domain.Calendar;
 // одним запросом (аналог _get_games в gamebase.php), а UI только раскладывает по ячейкам.
 
 /// <summary>Справочные данные игры, уже найденные по id.</summary>
-public sealed record GameReferences(GameType Type, Polygon Polygon, SubRegion SubRegion, Region Region);
+public sealed record GameReferences(GameType Type, Polygon Polygon, RegionInfo Region, MacroRegionInfo MacroRegion);
 
 /// <summary>Рецензия вместе с именем автора.</summary>
 public sealed record ReviewView(Review Review, ResolvedAuthor Author);
@@ -49,7 +49,7 @@ public sealed record GameListItem(
 /// <param name="DateOrder"><c>order</c>: 0 — текущая дата, больше — прежняя.</param>
 public sealed record CalendarEntry(GameListItem Item, int DateOrder)
 {
-    public GameDate Date => Item.Game.Schedule.Dates[DateOrder];
+    public DateRange Date => Item.Game.Schedule.Dates[DateOrder];
 
     public bool IsCurrentDate => DateOrder == 0;
 

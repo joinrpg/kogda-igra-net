@@ -15,7 +15,7 @@
 |---|---|
 | `Ids/` | Типизированные ключи `[TypedEntityId]` — по одному на таблицу и внешний `AllrpgEventIdentification`; id игры — пакетный `KogdaIgraIdentification` |
 | `Games/` | Агрегат `Game` и его части, статусы, расписание, модерация, `GameLookup` |
-| `Geography/` | `Region`, `SubRegion`, `Polygon`, фильтр регионов |
+| `Geography/` | `MacroRegionInfo`, `RegionInfo` (номера — `MacroRegion`/`Region` из пакета), `Polygon`, фильтр регионов |
 | `Reviews/`, `Media/`, `Authors/` | Рецензии, фото/видео, автор-объединение `ContentAuthor` |
 | `Users/` | `SiteUser`, привилегии, `Viewer` — все проверки прав |
 | `Journal/` | Журнал изменений `ki_updates`: типы событий, субъекты, правило схлопывания |
@@ -46,7 +46,7 @@ classDiagram
         GameName Name
         string? Site
         GameTypeIdentification TypeId
-        SubRegionIdentification SubRegionId
+        Region Region
         PolygonIdentification PolygonId
         string MasterGroup
         Email? Email
@@ -63,8 +63,8 @@ classDiagram
     }
     class GameSchedule {
         <<кнопки дат>>
-        ImmutableArray~GameDate~ Dates
-        GameDate Current
+        ImmutableArray~DateRange~ Dates
+        DateRange Current
         Previous
         Postpone(date)
         CorrectCurrent(date)
@@ -72,11 +72,12 @@ classDiagram
         Move(order, direction)
         Absorb(other)
     }
-    class GameDate {
-        DateOnly Start
-        int DurationDays
+    class DateRange {
+        <<PrimitiveTypes>>
+        DateOnly Begin
         DateOnly End
-        IsOver(today)
+        int DurationDays
+        HasEnded(today)
         Overlaps(other)
     }
     class GameModeration {
@@ -97,7 +98,7 @@ classDiagram
     Game *-- GameSchedule
     Game *-- GameModeration
     Game *-- GameStats
-    GameSchedule *-- "1..*" GameDate
+    GameSchedule *-- "1..*" DateRange
     GameModeration <|-- PendingModeration
     GameModeration <|-- Published
     GameModeration <|-- Deleted
@@ -189,9 +190,9 @@ sequenceDiagram
 
 ```mermaid
 erDiagram
-    Region ||--o{ SubRegion : "RegionId"
-    SubRegion ||--o{ Polygon : "SubRegionId"
-    SubRegion ||--o{ Game : "Description.SubRegionId"
+    MacroRegionInfo ||--o{ RegionInfo : "RegionMapping.ToMacroRegion"
+    RegionInfo ||--o{ Polygon : "Region"
+    RegionInfo ||--o{ Game : "Description.Region"
     Polygon ||--o{ Game : "Description.PolygonId"
     GameType ||--o{ Game : "Description.TypeId"
     Game ||--o{ Review : "GameId"
@@ -204,8 +205,10 @@ erDiagram
 ```
 
 Внешних ключей в БД нет — связи в модели существуют только как типизированные id.
-Справочники (`GameType`, `Polygon`, `SubRegion`, `Region`) живут **вне** агрегата `Game`: игра
-хранит id, а read-модели (`GameReferences`) приносят уже найденные записи.
+Справочники (`GameType`, `Polygon`, `RegionInfo`, `MacroRegionInfo`) живут **вне** агрегата `Game`: игра
+хранит id, а read-модели (`GameReferences`) приносят уже найденные записи. Номера регионов — перечисления
+`Region` (субрегион) и `MacroRegion` из PrimitiveTypes, общие с joinrpg.ru; принадлежность субрегиона
+макрорегиону — `RegionMapping` оттуда же.
 
 ## Журнал
 
@@ -256,7 +259,7 @@ classDiagram
 
 | Сценарий | Тип | Откуда |
 |---|---|---|
-| Форма игры (ввод) | `GameInput` → `InputResult<GameDescription>`, `GameEditorialData`, `InputResult<GameDate>` | `KogdaIgra.Services`: Portal перекладывает свою модель формы в `GameInput` |
+| Форма игры (ввод) | `GameInput` → `InputResult<GameDescription>`, `GameEditorialData`, `InputResult<DateRange>` | `KogdaIgra.Services`: Portal перекладывает свою модель формы в `GameInput` |
 | Форма игры (начальные значения) | `Game` — по секциям `Description` / `Editorial` / `Schedule` | `IGameRepository.GetGame` → `GameLookup<Game>` |
 | Новая игра | `NewGame.ByEditor` / `NewGame.ByVisitor` | |
 | Карточка `/game/{id}` | `GameCard` = `GameListItem` + рецензии + медиа + пересечения + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
@@ -279,11 +282,12 @@ classDiagram
 | `deleted_flag` | `GameModeration` |
 | `redirect_id` | `GameLookup<T>.Redirect` — слитая запись не читается как `Game` |
 | `review_count`, `photo_count`, `vk_likes`, `MAX(ki_updates.update_date)` | `GameStats` |
-| `ki_game_date` (`begin`, `time`, `order`) | `GameSchedule` / `GameDate` (`time = 0` читается как 1, #161) |
+| `ki_game_date` (`begin`, `time`, `order`) | `GameSchedule` / `DateRange.FromDuration` (`time = 0` читается как 1 — `DateRange.FromUserInput`, #161) |
 | `ki_game_date.hidden_flag`, `game_date_id` | не переносятся (в проде `hidden_flag` всегда 0) |
 | `ki_status` | `GameStatus` + `GameStatusRules` (код, а не данные) |
 | `ki_game_types` | `GameType` (данные) |
-| `ki_regions`, `ki_sub_regions`, `ki_polygons` | `Region`, `SubRegion`, `Polygon` (`ki_polygons.deleted_flag` не переносится — в проде всегда 0) |
+| `ki_regions`, `ki_sub_regions` | `MacroRegionInfo`, `RegionInfo`; id — `MacroRegion`, `Region` из пакета. Псевдорегион «Все игры» (`region_id = 1`) и `ki_sub_regions.region_id` (берётся из `RegionMapping`) не читаются |
+| `ki_polygons` | `Polygon` (`deleted_flag` не переносится — в проде всегда 0) |
 | `ki_review` | `Review`, `ReviewLocation`, `ContentAuthor` |
 | `ki_photo` | `Photo`, `MediaLink`, `ContentAuthor` |
 | `users`, `user_privs`, `privs` | `SiteUser`, `Privilege` (`users.editor_flag` не переносится — в проде всегда 0) |
