@@ -22,10 +22,16 @@ public interface IGameRepository
 
     /// <summary>
     /// Строки грида. <see cref="GameListQuery.MainCalendar"/> — по строке на каждую дату игры, начинающуюся
-    /// в этом году (и прежние тоже); остальные запросы — только текущая дата.
+    /// в этом году (прежние тоже, <c>date_part('year', kgd.begin) = $year</c>);
+    /// <see cref="GameListQuery.Deleted"/> и <see cref="GameListQuery.PendingModeration"/> — по строке на
+    /// каждую дату (у слитых записей — одна строка без даты); остальные запросы — только текущая дата.
     /// </summary>
     Task<IReadOnlyList<GameRow>> List(GameListQuery query, CancellationToken ct);
 
+    /// <summary>
+    /// Игра по событию allrpg.info (<c>/api/allrpg-info/</c>): удалённые находятся, игры на модерации — нет
+    /// (<c>deleted_flag &lt;&gt; -1</c>).
+    /// </summary>
     Task<GameRow?> FindByAllrpgEvent(AllrpgEventIdentification eventId, CancellationToken ct);
 
     /// <summary>

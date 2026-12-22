@@ -265,12 +265,13 @@ classDiagram
 | Новая игра | `NewGame.ByEditor` / `NewGame.ByVisitor` | |
 | Карточка `/game/{id}` | `GameCard` = `Game` + справочники + рецензии + медиа + пересечения (`GameRow`) + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
 | Грид календаря | `GameRow` — по строке на каждую дату игры в этом году, прежняя — «Перенесена!» | `List(GameListQuery.MainCalendar)` |
-| Очереди проблем, поиск, удалённые, модерация | `GameRow` (текущая дата) | `List(GameListQuery.*)` |
+| Удалённые, модерация | `GameRow` — по строке на каждую дату; слитая запись — строка без даты | `List(GameListQuery.Deleted / PendingModeration)` |
+| Очереди проблем, поиск, лучшие игры | `GameRow` (текущая дата) | `List(GameListQuery.*)` |
 | Бейджи проблем в карточке | `GameProblemDetector.Detect` | чистая функция над `Game` |
 | Ленты `/lenta/*`, история | `UpdateFeedItem` (игра — `GameRow`) | `IUpdateLogRepository.GetFeed` |
 | Права в UI | `Viewer.CanSee` / `VisibleEmail` / `CanEdit(photo)`… | `Viewer` из сессии |
 
-Гриды получают узкую `GameRow` (вопрос 44): только то, что выводит `Calendar::write_calendar`, без
+Гриды получают узкую `GameRow` (вопрос 44): только то, что выводят `Calendar::write_calendar` и `BestCalendar`, без
 расписания, комментария редактора, связи с allrpg.info и модерации. Карточка — весь агрегат; её
 `GameCard.Row` — та же строка для общих с гридом частей разметки.
 

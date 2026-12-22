@@ -80,6 +80,9 @@ public class CalendarRulesTests
         await Assert.That(current.Date).IsEqualTo(january);
         await Assert.That(current.GetDisplayedStatus(today)).IsEqualTo(game.GetDisplayedStatus(today));
         await Assert.That(previous.GetDisplayedStatus(today)).IsTypeOf<DisplayedStatus.Rescheduled>();
+
+        // Слитая запись в списке удалённых: дат нет, статус как есть.
+        await Assert.That((current with { Date = null }).GetDisplayedStatus(today)).IsEqualTo(new DisplayedStatus.AsIs(game.Status));
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

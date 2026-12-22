@@ -24,7 +24,7 @@ public closed record GameListQuery
     /// <summary>Игры на модерации (<c>deleted_flag = -1</c>).</summary>
     public sealed record PendingModeration : GameListQuery;
 
-    /// <summary>Удалённые игры, включая слитые.</summary>
+    /// <summary>Удалённые игры, включая слитые (у них строка без даты).</summary>
     public sealed record Deleted : GameListQuery;
 
     /// <summary>Поиск по названию, МГ, почте, полигону, сайту, ЖЖ, Facebook (<c>get_search</c>, ILIKE).</summary>
