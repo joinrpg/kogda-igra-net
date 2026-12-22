@@ -37,7 +37,8 @@ public sealed record ProblemQueue(GameProblem Problem, bool FutureOnly);
 public static class GameProblemDetector
 {
     /// <summary>
-    /// Проблемы игры на сегодня — для бейджей в карточке и гриде и для подсчёта очередей.
+    /// Проблемы игры на сегодня — для бейджей в карточке. Очереди и их счётчики строит запрос
+    /// (<see cref="Calendar.GameListQuery.Problems"/>): в строке грида полей для этого нет (вопрос 44).
     /// </summary>
     /// <param name="polygonKind">Вид полигона игры — полигон лежит в справочнике, а не в агрегате.</param>
     public static IEnumerable<GameProblem> Detect(Game game, PolygonKind polygonKind, DateOnly today)

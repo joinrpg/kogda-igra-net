@@ -21,60 +21,92 @@ public sealed record ReviewView(Review Review, ResolvedAuthor Author);
 public sealed record PhotoView(Photo Photo, ResolvedAuthor Author);
 
 /// <summary>
-/// Игра для списков и гридов: календарь, очереди проблем, поиск, удалённые, на модерации.
+/// Строка грида: календарь, очереди проблем, поиск, удалённые, на модерации, пересечения, ленты.
+/// Узкая проекция (вопрос 44): только то, что показывает <c>Calendar::write_calendar</c>, а не весь
+/// агрегат — без расписания, комментария редактора, связи с allrpg.info и состояния модерации.
 /// </summary>
+/// <remarks>
+/// <para>
+/// Одна строка — одна дата игры, как строка <c>ki_game_date</c> в выборке PHP. Главный календарь
+/// показывает игру на <b>каждой</b> её дате этого года (<c>date_part('year', kgd.begin) = $year</c>):
+/// на прежней — с пометкой «Перенесена!» и без якоря <c>id</c> (<c>status_cell_creator</c>). Остальные
+/// списки берут только текущую дату. Какие даты попадают в выдачу, решает запрос (<see cref="GameListQuery"/>).
+/// </para>
+/// <para>
+/// Ссылка «подать заявку» из <c>ki_zayavka_allrpg</c> не переносится: синхронизация с allrpg.info мертва
+/// с 2022 года (вопрос 45).
+/// </para>
+/// </remarks>
+/// <param name="Date">Дата этой строки.</param>
+/// <param name="IsCurrentDate"><c>order = 0</c>; иначе — прежняя дата перенесённой игры.</param>
+/// <param name="Email">
+/// Почта мастеров как есть. Показывать через <see cref="Viewer.VisibleEmail(GameRow)"/>: скрытую
+/// (<paramref name="HideEmail"/>) видят только редакторы, как в <c>get_email_link</c>.
+/// </param>
 /// <param name="FirstReview">
 /// Самая ранняя рецензия (<c>MIN(review_id)</c>) — календарь ставит на неё ссылку. Берётся без учёта видимости, как в PHP.
 /// </param>
-/// <remarks>
-/// Ссылка «подать заявку» из <c>ki_zayavka_allrpg</c> не переносится: синхронизация с allrpg.info мертва
-/// с 2022 года (вопрос 45).
-/// </remarks>
-public sealed record GameListItem(
-    Game Game,
+/// <param name="ReviewCount"><c>review_count</c> — «N рецензий» в ячейке статуса.</param>
+/// <param name="PhotoCount"><c>photo_count</c> — «N фотоотчётов» в ячейке статуса.</param>
+public sealed record GameRow(
+    KogdaIgraIdentification Id,
+    GameName Name,
+    string? SiteHref,
+    GameStatus Status,
+    GameVisibility Visibility,
+    DateRange Date,
+    bool IsCurrentDate,
+    string MasterGroup,
+    Email? Email,
+    bool HideEmail,
+    int? PlayersCount,
+    GameSocialLinks Social,
     GameReferences References,
-    ReviewView? FirstReview)
+    ReviewView? FirstReview,
+    int ReviewCount,
+    int PhotoCount)
 {
-    public KogdaIgraIdentification Id => Game.Id;
-
-    /// <summary>
-    /// Строки календаря года <paramref name="year"/>: по одной на каждую дату игры, включая прежние, если она
-    /// начинается в этом году (<c>get_main_calendar</c>: <c>date_part('year', kgd.begin) = $year</c>).
-    /// </summary>
-    public IEnumerable<CalendarEntry> ToCalendarEntries(int year)
-        => Enumerable.Range(0, Game.Schedule.Dates.Length)
-            .Where(order => Game.Schedule.Dates[order].Begin.Year == year)
-            .Select(order => new CalendarEntry(this, order));
-}
-
-/// <summary>
-/// Строка календаря. Календарь показывает игру на <b>каждой</b> её дате: на прежней — с пометкой
-/// «Перенесена!» и без якоря <c>id</c> (<c>status_cell_creator</c>).
-/// </summary>
-/// <param name="DateOrder"><c>order</c>: 0 — текущая дата, больше — прежняя.</param>
-public sealed record CalendarEntry(GameListItem Item, int DateOrder)
-{
-    public DateRange Date => Item.Game.Schedule.Dates[DateOrder];
-
-    public bool IsCurrentDate => DateOrder == 0;
+    /// <summary>Строка для текущей даты игры — когда агрегат уже загружен (карточка, после сохранения).</summary>
+    public static GameRow FromGame(Game game, GameReferences references, ReviewView? firstReview)
+        => new(
+            game.Id,
+            game.Description.Name,
+            game.Description.SiteHref,
+            game.Status,
+            game.Editorial.Visibility,
+            game.Schedule.Current,
+            IsCurrentDate: true,
+            game.Description.MasterGroup,
+            game.Description.Email,
+            game.Editorial.HideEmail,
+            game.Description.PlayersCount,
+            game.Description.Social,
+            references,
+            firstReview,
+            game.Stats.ReviewCount,
+            game.Stats.PhotoCount);
 
     public DisplayedStatus GetDisplayedStatus(DateOnly today)
-        => IsCurrentDate ? Item.Game.GetDisplayedStatus(today) : new DisplayedStatus.Rescheduled();
+        => IsCurrentDate ? DisplayedStatus.ForCurrentDate(Status, Date, today) : new DisplayedStatus.Rescheduled();
 }
 
 /// <summary>
-/// Карточка игры (<c>/game/{id}</c>) и шапка страницы редактирования.
+/// Карточка игры (<c>/game/{id}</c>) и шапка страницы редактирования: весь агрегат, а не строка грида.
 /// </summary>
+/// <param name="FirstReview">Самая ранняя рецензия — та же, что ставит ссылку в гриде.</param>
 /// <param name="Intersections">Другие опубликованные неотменённые игры в те же даты (письмо мастерам, блок на странице).</param>
 /// <param name="History">История изменений — только для страницы редактирования, иначе пусто.</param>
 public sealed record GameCard(
-    GameListItem Item,
+    Game Game,
+    GameReferences References,
+    ReviewView? FirstReview,
     IReadOnlyList<ReviewView> Reviews,
     IReadOnlyList<PhotoView> Media,
-    IReadOnlyList<GameListItem> Intersections,
+    IReadOnlyList<GameRow> Intersections,
     IReadOnlyList<UpdateFeedItem> History)
 {
-    public Game Game => Item.Game;
+    /// <summary>Игра строкой грида — для общих с календарём частей разметки.</summary>
+    public GameRow Row => GameRow.FromGame(Game, References, FirstReview);
 
     /// <summary>Рецензии, видимые посетителю.</summary>
     public IEnumerable<ReviewView> VisibleReviews => Reviews.Where(r => r.Review.IsVisible);
@@ -95,7 +127,7 @@ public sealed record GameCard(
 public sealed record UpdateFeedItem(
     UpdateLogEntry Entry,
     string? ActorName,
-    GameListItem? Game,
+    GameRow? Game,
     string? AffectedUserName,
     string? PolygonName);
 

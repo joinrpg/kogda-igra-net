@@ -142,4 +142,13 @@ public class GameEditingTests
 
         await Assert.That(result is InputResult<GameDescription>.Valid).IsEqualTo(valid);
     }
+
+    [Test]
+    public async Task UnchangedLegacySiteDoesNotBlockSaving()
+    {
+        var input = new GameInput { Name = "Дракон", TypeId = 1, SubRegionId = 3, Site = "mailto:mg@example.ru" };
+
+        await Assert.That(input.ParseDescription(savedSite: "mailto:mg@example.ru")).IsTypeOf<InputResult<GameDescription>.Valid>();
+        await Assert.That(input.ParseDescription(savedSite: "https://example.ru")).IsTypeOf<InputResult<GameDescription>.Invalid>();
+    }
 }

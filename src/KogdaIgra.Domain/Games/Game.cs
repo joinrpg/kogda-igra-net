@@ -31,9 +31,7 @@ public sealed record Game(
     /// уже закончился, превращается в «Прошла?».
     /// </summary>
     public DisplayedStatus GetDisplayedStatus(DateOnly today)
-        => Status.IsFutureOnly && Schedule.Current.HasEnded(today)
-            ? new DisplayedStatus.ProbablyPassed()
-            : new DisplayedStatus.AsIs(Status);
+        => DisplayedStatus.ForCurrentDate(Status, Schedule.Current, today);
 
     /// <summary>
     /// Сохранение формы редактором (<c>do_game_update</c> для существующей игры): новая версия игры
@@ -124,6 +122,13 @@ public closed record DisplayedStatus
 
     /// <summary>«Перенесена!» — строка календаря с прежней датой игры.</summary>
     public sealed record Rescheduled : DisplayedStatus;
+
+    /// <summary>
+    /// Статус на текущей дате игры (<c>status_cell_creator</c>): «OK» у игры, чей последний день уже
+    /// закончился, превращается в «Прошла?». Общее правило для <see cref="Game"/> и строки грида.
+    /// </summary>
+    public static DisplayedStatus ForCurrentDate(GameStatus status, DateRange currentDate, DateOnly today)
+        => status.IsFutureOnly && currentDate.HasEnded(today) ? new ProbablyPassed() : new AsIs(status);
 
     public string DisplayName => this switch
     {

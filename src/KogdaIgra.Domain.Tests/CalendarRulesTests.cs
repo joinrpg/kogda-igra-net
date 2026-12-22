@@ -60,25 +60,26 @@ public class CalendarRulesTests
     public async Task UserInputDurationIsAtLeastOneDay()
         => await Assert.That(DateRange.FromUserInput(new DateOnly(2026, 7, 15), 0).DurationDays).IsEqualTo(1);
 
-    // get_main_calendar: строки ki_game_date с date_part('year', begin) = $year — прежняя дата из
-    // другого года в календарь этого года не попадает.
+    // status_cell_creator: строка прежней даты — «Перенесена!», текущей — статус игры с «Прошла?».
     [Test]
-    public async Task CalendarShowsOnlyDatesOfRequestedYear()
+    public async Task GridRowShowsRescheduledOnPreviousDate()
     {
         var december = DateRange.FromDuration(new DateOnly(2025, 12, 20), 2);
         var january = DateRange.FromDuration(new DateOnly(2026, 1, 10), 2);
         var game = TestGames.Create() with { Schedule = GameSchedule.Single(december).Postpone(january) };
-        var item = new GameListItem(
-            game,
-            new GameReferences(
-                new GameType(new GameTypeIdentification(1), "Ролевая игра", ShowInAllRegions: false, IsRealGame: true),
-                new Polygon(new PolygonIdentification(0), "Неизвестен", Region.Moskva, PolygonKind.Meta),
-                new RegionInfo(Region.Moskva, "Москва", "Мск"),
-                new MacroRegionInfo(MacroRegion.MoscowAndCenter, "Москва и Центр", "msk", IsExperimental: false)),
-            FirstReview: null);
+        var references = new GameReferences(
+            new GameType(new GameTypeIdentification(1), "Ролевая игра", ShowInAllRegions: false, IsRealGame: true),
+            new Polygon(new PolygonIdentification(0), "Неизвестен", Region.Moskva, PolygonKind.Meta),
+            new RegionInfo(Region.Moskva, "Москва", "Мск"),
+            new MacroRegionInfo(MacroRegion.MoscowAndCenter, "Москва и Центр", "msk", IsExperimental: false));
 
-        await Assert.That(item.ToCalendarEntries(2026).Select(e => e.Date)).IsEquivalentTo([january]);
-        await Assert.That(item.ToCalendarEntries(2025).Select(e => e.IsCurrentDate)).IsEquivalentTo([false]);
+        var current = GameRow.FromGame(game, references, firstReview: null);
+        var previous = current with { Date = december, IsCurrentDate = false };
+        var today = new DateOnly(2026, 2, 1);
+
+        await Assert.That(current.Date).IsEqualTo(january);
+        await Assert.That(current.GetDisplayedStatus(today)).IsEqualTo(game.GetDisplayedStatus(today));
+        await Assert.That(previous.GetDisplayedStatus(today)).IsTypeOf<DisplayedStatus.Rescheduled>();
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

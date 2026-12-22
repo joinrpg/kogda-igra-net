@@ -20,11 +20,18 @@ public interface IGameRepository
 
     Task<GameLookup<GameCard>> GetCard(KogdaIgraIdentification id, bool includeHistory, CancellationToken ct);
 
-    Task<IReadOnlyList<GameListItem>> List(GameListQuery query, CancellationToken ct);
+    /// <summary>
+    /// Строки грида. <see cref="GameListQuery.MainCalendar"/> — по строке на каждую дату игры, начинающуюся
+    /// в этом году (и прежние тоже); остальные запросы — только текущая дата.
+    /// </summary>
+    Task<IReadOnlyList<GameRow>> List(GameListQuery query, CancellationToken ct);
 
-    Task<GameListItem?> FindByAllrpgEvent(AllrpgEventIdentification eventId, CancellationToken ct);
+    Task<GameRow?> FindByAllrpgEvent(AllrpgEventIdentification eventId, CancellationToken ct);
 
-    /// <summary>Годы, в которых есть опубликованные игры (<c>ki_years_cache</c>); <see langword="null"/> — все регионы.</summary>
+    /// <summary>
+    /// Годы, в которых есть опубликованные игры; <see langword="null"/> — все регионы. Запрос с кешем в памяти
+    /// (вопрос 41); <c>ki_years_cache</c> обновляется, только пока жив PHP.
+    /// </summary>
     Task<IReadOnlyList<int>> GetYears(MacroRegion? region, CancellationToken ct);
 
     /// <summary>

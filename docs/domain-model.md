@@ -263,15 +263,16 @@ classDiagram
 | Форма игры (ввод) | `GameInput` → `InputResult<GameDescription>`, `GameEditorialData`, `InputResult<DateRange>` | Portal перекладывает свою модель формы в `GameInput` |
 | Форма игры (начальные значения) | `Game` — по секциям `Description` / `Editorial` / `Schedule` | `IGameRepository.GetGame` → `GameLookup<Game>` |
 | Новая игра | `NewGame.ByEditor` / `NewGame.ByVisitor` | |
-| Карточка `/game/{id}` | `GameCard` = `GameListItem` + рецензии + медиа + пересечения + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
-| Грид календаря | `GameListItem.ToCalendarEntries(year)` → `CalendarEntry` (одна строка на дату этого года) | `List(GameListQuery.MainCalendar)` |
-| Очереди проблем, поиск, удалённые, модерация | `GameListItem` | `List(GameListQuery.*)` |
-| Бейджи проблем в гриде | `GameProblemDetector.Detect` | чистая функция |
-| Ленты `/lenta/*`, история | `UpdateFeedItem` | `IUpdateLogRepository.GetFeed` |
+| Карточка `/game/{id}` | `GameCard` = `Game` + справочники + рецензии + медиа + пересечения (`GameRow`) + история | `IGameRepository.GetCard` → `GameLookup<GameCard>` (редирект — на страницу основной игры) |
+| Грид календаря | `GameRow` — по строке на каждую дату игры в этом году, прежняя — «Перенесена!» | `List(GameListQuery.MainCalendar)` |
+| Очереди проблем, поиск, удалённые, модерация | `GameRow` (текущая дата) | `List(GameListQuery.*)` |
+| Бейджи проблем в карточке | `GameProblemDetector.Detect` | чистая функция над `Game` |
+| Ленты `/lenta/*`, история | `UpdateFeedItem` (игра — `GameRow`) | `IUpdateLogRepository.GetFeed` |
 | Права в UI | `Viewer.CanSee` / `VisibleEmail` / `CanEdit(photo)`… | `Viewer` из сессии |
 
-Грид календаря и карточка опираются на один `GameListItem`: это перенос `_get_games` — один
-запрос, все справочники разрешены.
+Гриды получают узкую `GameRow` (вопрос 44): только то, что выводит `Calendar::write_calendar`, без
+расписания, комментария редактора, связи с allrpg.info и модерации. Карточка — весь агрегат; её
+`GameCard.Row` — та же строка для общих с гридом частей разметки.
 
 ## Таблица → домен
 

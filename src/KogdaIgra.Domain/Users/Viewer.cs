@@ -35,6 +35,9 @@ public closed record Viewer
     public Email? VisibleEmail(GameDescription description, GameEditorialData editorial)
         => editorial.HideEmail && !IsGameEditor ? null : description.Email;
 
+    /// <inheritdoc cref="VisibleEmail(GameDescription, GameEditorialData)"/>
+    public Email? VisibleEmail(Calendar.GameRow row) => row.HideEmail && !IsGameEditor ? null : row.Email;
+
     /// <summary>
     /// Посетитель без прав редактора может только предложить новую игру — она уйдёт на модерацию.
     /// Это доступно и анониму.

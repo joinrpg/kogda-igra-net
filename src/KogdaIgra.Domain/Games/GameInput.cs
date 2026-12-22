@@ -56,7 +56,11 @@ public sealed record GameInput
 
     public int DurationDays { get; init; } = 1;
 
-    public InputResult<GameDescription> ParseDescription()
+    /// <param name="savedSite">
+    /// Сайт, сохранённый у игры до правки. Если его не меняли, он не проверяется: иначе старую игру с
+    /// сайтом вроде <c>mailto:</c> нельзя было бы пересохранить, не трогая сайт.
+    /// </param>
+    public InputResult<GameDescription> ParseDescription(string? savedSite = null)
     {
         var errors = ImmutableArray.CreateBuilder<FieldError>();
 
@@ -71,7 +75,7 @@ public sealed record GameInput
         }
 
         var site = NullIfEmpty(Site);
-        if (site is not null && !GameDescription.IsValidSite(site))
+        if (site is not null && site != savedSite?.Trim() && !GameDescription.IsValidSite(site))
         {
             errors.Add(new FieldError(nameof(Site), "Это не похоже на адрес сайта"));
         }

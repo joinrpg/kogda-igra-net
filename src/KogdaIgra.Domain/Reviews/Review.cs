@@ -18,8 +18,8 @@ public sealed record Review(
 public closed record ReviewLocation
 {
     /// <summary>
-    /// Тема на форуме rpg.ru (<c>topic_id &gt; 0</c>) — наследие, только чтение: форум мёртв, в форме порта
-    /// поля нет, при сохранении рецензии сохранённая тема не меняется.
+    /// Тема на форуме rpg.ru (<c>topic_id &gt; 0</c>) — наследие, только чтение: форум мёртв. PHP пишет
+    /// <c>topic_id</c> из POST (в форме поля нет), порт его игнорирует — новые рецензии всегда <see cref="ExternalLink"/>.
     /// </summary>
     public sealed record ForumRpgRuTopic(int TopicId) : ReviewLocation;
 

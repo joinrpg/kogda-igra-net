@@ -4,7 +4,8 @@ namespace KogdaIgra.Domain.Games;
 /// Сведения об игре, которые может заполнить любой посетитель (форма «Добавить игру» без прав).
 /// </summary>
 /// <param name="Site">
-/// Сайт игры (<c>uri</c>) — свободный текст, как его ввели: <c>www.example.ru</c> тоже бывает.
+/// Сайт игры (<c>uri</c>) — строка, как её ввели: <c>www.example.ru</c> тоже бывает. Новый ввод
+/// проверяется (<see cref="IsValidSite"/>), в старых данных бывает что угодно, включая <c>mailto:</c>.
 /// Готовую ссылку даёт <see cref="SiteHref"/>.
 /// </param>
 /// <param name="MasterGroup">Мастерская группа (<c>mg</c>). Пустая строка — «не указана».</param>
@@ -33,7 +34,8 @@ public sealed record GameDescription(
 
     /// <summary>
     /// Годится ли ввод в сайт игры: после дописывания <c>http://</c> (как в <see cref="SiteHref"/>) это
-    /// абсолютный <c>http</c>/<c>https</c>-адрес с доменным именем (вопрос 34). Старые данные не проверяются.
+    /// абсолютный <c>http</c>/<c>https</c>-адрес с доменным именем (вопрос 34). Старые данные не проверяются:
+    /// неизменённый сайт при пересохранении формы не мешает сохранению.
     /// </summary>
     public static bool IsValidSite(string site)
         => Uri.TryCreate(ToHref(site), UriKind.Absolute, out var uri)
