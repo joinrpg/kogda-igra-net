@@ -28,9 +28,20 @@ public sealed record GameDescription(
     public string? SiteHref => Site switch
     {
         null or "" => null,
-        var site when HasScheme(site) || site.StartsWith('/') => site,
-        var site => "http://" + site,
+        var site => ToHref(site),
     };
+
+    /// <summary>
+    /// Годится ли ввод в сайт игры: после дописывания <c>http://</c> (как в <see cref="SiteHref"/>) это
+    /// абсолютный <c>http</c>/<c>https</c>-адрес с доменным именем (вопрос 34). Старые данные не проверяются.
+    /// </summary>
+    public static bool IsValidSite(string site)
+        => Uri.TryCreate(ToHref(site), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && uri.Host.Contains('.', StringComparison.Ordinal);
+
+    private static string ToHref(string site)
+        => HasScheme(site) || site.StartsWith('/') ? site : "http://" + site;
 
     private static bool HasScheme(string site)
     {

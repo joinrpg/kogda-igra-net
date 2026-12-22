@@ -125,4 +125,21 @@ public class GameEditingTests
     [Arguments("/game/1", "/game/1")]
     public async Task SiteLinkGetsSchemeWhenMissing(string site, string expected)
         => await Assert.That((TestGames.Description with { Site = site }).SiteHref).IsEqualTo(expected);
+
+    // Вопрос 34: PHP сайт не проверяет, порт проверяет ввод (старые данные — нет).
+    [Test]
+    [Arguments("www.example.ru", true)]
+    [Arguments("https://example.ru/game?id=1", true)]
+    [Arguments("игра.рф", true)]
+    [Arguments("не сайт", false)]
+    [Arguments("javascript:alert(1)", false)]
+    [Arguments("mailto:mg@example.ru", false)]
+    [Arguments("ftp://example.ru", false)]
+    [Arguments("localhost", false)]
+    public async Task SiteInputIsValidatedAsWebAddress(string site, bool valid)
+    {
+        var result = new GameInput { Name = "Дракон", TypeId = 1, SubRegionId = 3, Site = site }.ParseDescription();
+
+        await Assert.That(result is InputResult<GameDescription>.Valid).IsEqualTo(valid);
+    }
 }

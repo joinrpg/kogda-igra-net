@@ -70,6 +70,12 @@ public sealed record GameInput
             errors.Add(new FieldError(nameof(Name), $"Название игры — не длиннее {GameName.MaxLength} символов"));
         }
 
+        var site = NullIfEmpty(Site);
+        if (site is not null && !GameDescription.IsValidSite(site))
+        {
+            errors.Add(new FieldError(nameof(Site), "Это не похоже на адрес сайта"));
+        }
+
         Email? email = null;
         if (!string.IsNullOrWhiteSpace(Email) && !JoinRpg.Common.PrimitiveTypes.Email.TryParse(Email, null, out email))
         {
@@ -101,7 +107,7 @@ public sealed record GameInput
 
         return new InputResult<GameDescription>.Valid(new GameDescription(
             name,
-            NullIfEmpty(Site),
+            site,
             new GameTypeIdentification(TypeId),
             validRegion,
             new PolygonIdentification(PolygonId),

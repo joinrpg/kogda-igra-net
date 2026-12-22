@@ -17,7 +17,10 @@ public sealed record Review(
 /// <summary>Где лежит текст рецензии.</summary>
 public closed record ReviewLocation
 {
-    /// <summary>Тема на форуме rpg.ru (<c>topic_id &gt; 0</c>) — наследие; в форме это поле по-прежнему есть.</summary>
+    /// <summary>
+    /// Тема на форуме rpg.ru (<c>topic_id &gt; 0</c>) — наследие, только чтение: форум мёртв, в форме порта
+    /// поля нет, при сохранении рецензии сохранённая тема не меняется.
+    /// </summary>
     public sealed record ForumRpgRuTopic(int TopicId) : ReviewLocation;
 
     /// <summary>Произвольная ссылка (<c>review_uri</c>), когда темы нет.</summary>

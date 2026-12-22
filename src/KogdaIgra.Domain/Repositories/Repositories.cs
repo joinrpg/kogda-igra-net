@@ -101,9 +101,6 @@ public interface IUserRepository
 
     Task<IReadOnlyList<SiteUser>> GetAll(CancellationToken ct);
 
-    /// <summary>Находит пользователя по имени или заводит заглушку без почты (<c>get_user_id_from_name</c>).</summary>
-    Task<SiteUserIdentification> GetOrCreatePlaceholder(string username, CancellationToken ct);
-
     Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
 
     Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
@@ -111,6 +108,10 @@ public interface IUserRepository
     /// <summary>
     /// Привязывает текстового автора ко всем его рецензиям и фото (<c>update_author_to_user</c>).
     /// </summary>
+    /// <remarks>
+    /// Только к существующей учётке (<see cref="FindByName"/>). Заглушек по имени (<c>get_user_id_from_name</c>)
+    /// порт не заводит: неизвестный автор остаётся текстовым <see cref="Authors.AuthorName"/> (вопрос 38).
+    /// </remarks>
     Task LinkAuthor(Authors.AuthorName author, SiteUserIdentification userId, CancellationToken ct);
 }
 
