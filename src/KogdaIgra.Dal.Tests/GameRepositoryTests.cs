@@ -281,6 +281,24 @@ public class GameRepositoryTests(SeededDatabase db)
     }
 
     [Test]
+    [Arguments("%")]
+    [Arguments("_")]
+    [Arguments(@"\")]
+    [Arguments(@"0%_\")]
+    public async Task PatternCharactersInSearchAreLiteral(string text)
+    {
+        db.SkipIfUnavailable();
+
+        // В PHP «%» и «_» находят все игры. Здесь — только ту, где эти символы есть.
+        var games = await List(new GameListQuery.Search(text));
+        var suggestions = await db.Games.GetSearchSuggestions(text, CancellationToken.None);
+
+        await Assert.That(games.Select(r => r.Id.Value)).IsEquivalentTo([SeededDatabase.AdjacentGameId]);
+        await Assert.That(suggestions.Single()).IsEqualTo(SeededDatabase.MasterGroupWithPatternCharacters);
+        await Assert.That(await List(new GameListQuery.DuplicateNames(text))).IsEmpty();
+    }
+
+    [Test]
     public async Task DuplicateNames()
     {
         db.SkipIfUnavailable();
