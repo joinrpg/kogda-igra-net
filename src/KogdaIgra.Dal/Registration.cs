@@ -23,7 +23,13 @@ public static class Registration
         IConfiguration configuration,
         IHostEnvironment environment)
     {
-        services.AddJoinEfCoreDbContext<KogdaIgraDbContext>(configuration, environment, ConnectionStringName);
+        // Без строки подключения контекст не регистрируется, а вместе с ним и health check:
+        // приложение стартовало бы «здоровым» и падало на первом же запросе к базе.
+        if (!services.AddJoinEfCoreDbContext<KogdaIgraDbContext>(configuration, environment, ConnectionStringName))
+        {
+            throw new InvalidOperationException($"Не задана строка подключения ConnectionStrings:{ConnectionStringName}");
+        }
+
         services.AddScoped<IDbContextFactory<KogdaIgraDbContext>, ScopedDbContextFactory>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CalendarClock>();

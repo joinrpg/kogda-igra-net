@@ -12,9 +12,11 @@
     <File Path="docs/compat-tests.md" />
     <File Path="docs/divergences.md" />
     <File Path="docs/dal.md" />
+    <File Path="docs/portal.md" />
   </Folder>
   <Project Path="src/KogdaIgra.Dal/KogdaIgra.Dal.csproj" />
   <Project Path="src/KogdaIgra.Domain/KogdaIgra.Domain.csproj" />
+  <Project Path="src/KogdaIgra.Portal/KogdaIgra.Portal.csproj" />
   <Folder Name="/Tests/">
     <Project Path="src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj" />
     <Project Path="src/KogdaIgra.Dal.Tests/KogdaIgra.Dal.Tests.csproj" />

@@ -12,6 +12,7 @@ on:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PORTAL_PROJECT: ./src/KogdaIgra.Portal/KogdaIgra.Portal.csproj
 
 jobs:
   build:
@@ -23,6 +24,14 @@ jobs:
     steps:
     - name: Checkout Repo
       uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # версия считается по истории git
+
+    - name: Calculate version  # заполняет env.CALCULATED_VERSION
+      uses: joinrpg/deploy-actions/calculate-version@v1
+      with:
+        ref-name: ${{ github.ref_name }}
+        ref-type: ${{ github.ref_type }}
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -56,3 +65,28 @@ jobs:
         name: test-results
         path: TestResults
 
+    # Образ собирается и на PR, чтобы поломка не дожидалась master.
+    - name: Build portal image
+      run: >-
+        dotnet publish ${{ env.PORTAL_PROJECT }} --os linux --arch x64 -c Release
+        -t:PublishContainer -p:Version=${{ env.CALCULATED_VERSION }}
+
+    - name: Smoke test portal image
+      run: utils/smoke-portal.sh joinrpg/kogda-igra-portal:latest
+
+    # Публикация — только из master основного репозитория: у PR, очереди слияния и форков секретов нет или не должно быть.
+    - name: Log in to Selectel Container Registry
+      if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
+      uses: joinrpg/deploy-actions/selectel-cr-login@v1
+      with:
+        username: ${{ secrets.SELECTEL_CR_USERNAME }}
+        password: ${{ secrets.SELECTEL_CR_PASSWORD }}
+
+    - name: Publish portal image
+      if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
+      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1
+      with:
+        version: ${{ env.CALCULATED_VERSION }}
+        extra-publish-args: --no-build
+        projects: |
+          joinrpg/kogda-igra-portal=${{ env.PORTAL_PROJECT }}

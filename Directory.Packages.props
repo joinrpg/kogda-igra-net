@@ -11,6 +11,7 @@
         <!-- Версии PrimitiveTypes и его генератора должны совпадать -->
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="2026.9.919" />
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.919" />
+        <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="2026.9.919" />
         <PackageVersion Include="Npgsql" Version="11.0.0" />
         <PackageVersion Include="Testcontainers" Version="4.17.0" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
