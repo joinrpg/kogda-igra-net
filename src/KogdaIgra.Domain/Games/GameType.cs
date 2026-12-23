@@ -6,8 +6,9 @@ namespace KogdaIgra.Domain.Games;
 /// только на конвент. Сравни со статусом — <see cref="GameStatus"/>.
 /// </remarks>
 /// <param name="Name">
-/// <c>game_type_name</c>. Внимание: в данных встречается HTML (<c>На&amp;nbsp;турбазе</c>) — значение
-/// хранится как есть, раскодирует его UI.
+/// <c>game_type_name</c>, простой текст. Сейчас в данных встречается HTML (<c>На&amp;nbsp;турбазе</c>):
+/// его разовой чисткой данных (прод и сид compat-тестов) заменят на неразрывный пробел U+00A0 (вопрос 30),
+/// раскодировать в UI не нужно.
 /// </param>
 /// <param name="ShowInAllRegions"><c>show_all_regions</c>. Выбирается из БД, но PHP-кодом не используется.</param>
 /// <param name="IsRealGame"><c>game_type_real_game</c>: считается «настоящей игрой» в статистике.</param>
