@@ -29,6 +29,13 @@ public interface IGameRepository
     Task<IReadOnlyList<GameRow>> List(GameListQuery query, CancellationToken ct);
 
     /// <summary>
+    /// Подсказки поиска (<c>get_suggestions</c>): названия и мастерские группы опубликованных игр и названия
+    /// полигонов, содержащие <paramref name="text"/>, по алфавиту и без повторов. Скрытые редактором игры
+    /// не подсказываются.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetSearchSuggestions(string text, CancellationToken ct);
+
+    /// <summary>
     /// Игра по событию allrpg.info (<c>/api/allrpg-info/</c>): удалённые находятся, игры на модерации — нет
     /// (<c>deleted_flag &lt;&gt; -1</c>).
     /// </summary>
