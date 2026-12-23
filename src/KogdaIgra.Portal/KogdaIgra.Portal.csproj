@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    Только UI и HTTP плюс композиция DI (ADR 0003, раздел 1). Образ собирает сам SDK
+    (dotnet publish -t:PublishContainer), Dockerfile нет — см. docs/portal.md.
+  -->
+  <PropertyGroup>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <ContainerRuntimeIdentifier>linux-x64</ContainerRuntimeIdentifier>
+    <ContainerRepository>joinrpg/kogda-igra-portal</ContainerRepository>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="JoinRpg.Common.WebInfrastructure" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Dal\KogdaIgra.Dal.csproj" />
+  </ItemGroup>
+</Project>

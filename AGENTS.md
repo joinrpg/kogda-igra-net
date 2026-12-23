@@ -11,9 +11,11 @@ kogda-igra.ru — календарь ролевых игр (LARP). Сайт су
 Стратегия порта — «1=1»: сначала буквально повторить существующее поведение, идиоматичная
 архитектура потом. Основание — [docs/adr001-repo-and-testing-strategy.md](docs/adr001-repo-and-testing-strategy.md).
 
-Сейчас в репозитории есть compat-харнесс (`src/KogdaIgra.CompatTests`) и доменная модель
+Сейчас в репозитории есть compat-харнесс (`src/KogdaIgra.CompatTests`), доменная модель
 (`src/KogdaIgra.Domain` + unit-тесты правил `src/KogdaIgra.Domain.Tests`, см.
-[docs/domain-model.md](docs/domain-model.md) и [ADR 004](docs/adr004-domain-model.md)). Портала ещё нет.
+[docs/domain-model.md](docs/domain-model.md) и [ADR 004](docs/adr004-domain-model.md)), хранилище
+(`src/KogdaIgra.Dal`, [docs/dal.md](docs/dal.md)) и каркас портала (`src/KogdaIgra.Portal`,
+[docs/portal.md](docs/portal.md)).
 
 ## Где исходник
 

@@ -25,6 +25,9 @@
 
         <!-- Source Link и commit sha в AssemblyInformationalVersion даёт сам SDK (с .NET 8), отдельный пакет не нужен -->
         <PublishRepositoryUrl>true</PublishRepositoryUrl>
+
+        <!-- Образы публикуются с двумя тегами: latest и версия. Оба ждёт deploy-actions/publish-dotnet-containers -->
+        <ContainerImageTags>latest;$(Version)</ContainerImageTags>
     </PropertyGroup>
     <!--
     Открывает internal-типы проекта XXX его тестовому проекту XXX.Tests.
