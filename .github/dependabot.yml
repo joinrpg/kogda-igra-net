@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: "daily"
     groups:
+      # Пакеты групп testcontainers и joinrpg-common берут версию из общего свойства в Directory.Packages.props.
+      # Состав группы и свойства должен совпадать: обновление одного пакета двигает все пакеты свойства.
       net:
         patterns:
           - "Microsoft.Extensions.*"
@@ -16,7 +18,7 @@ updates:
           - "TUnit*"
       testcontainers:
         patterns:
-          - "Testcontainers.*"
+          - "Testcontainers*"
       joinrpg-common:
         patterns:
           - "JoinRpg.Common.*"
