@@ -4,17 +4,23 @@
         <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
         <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
     </PropertyGroup>
+    <!-- Пакеты, которые всегда должны быть одной версии. Dependabot обновляет значение свойства,
+         поэтому состав каждого свойства должен совпадать с составом группы в .github/dependabot.yml.
+         JoinRpg.Common.*: EntityFrameworkCore тянет PrimitiveTypes своей версии, а версии PrimitiveTypes
+         и его генератора должны совпадать. -->
+    <PropertyGroup>
+        <JoinRpgCommonPackagesVersion>2026.9.919</JoinRpgCommonPackagesVersion>
+        <TestcontainersPackagesVersion>4.17.0</TestcontainersPackagesVersion>
+    </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="AngleSharp" Version="1.11.3" />
-        <!-- Версии JoinRpg.Common.* одинаковые (группа joinrpg-common в dependabot): EntityFrameworkCore тянет PrimitiveTypes своей версии -->
-        <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="2026.9.919" />
-        <!-- Версии PrimitiveTypes и его генератора должны совпадать -->
-        <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="2026.9.919" />
-        <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.919" />
-        <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="2026.9.919" />
+        <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="$(JoinRpgCommonPackagesVersion)" />
+        <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="$(JoinRpgCommonPackagesVersion)" />
+        <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
+        <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="Npgsql" Version="11.0.0" />
-        <PackageVersion Include="Testcontainers" Version="4.17.0" />
-        <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+        <PackageVersion Include="Testcontainers" Version="$(TestcontainersPackagesVersion)" />
+        <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersPackagesVersion)" />
         <PackageVersion Include="TUnit" Version="1.95.10" />
     </ItemGroup>
 </Project>
