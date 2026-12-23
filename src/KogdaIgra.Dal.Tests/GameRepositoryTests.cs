@@ -257,6 +257,19 @@ public class GameRepositoryTests(SeededDatabase db)
     }
 
     [Test]
+    public async Task SearchFindsVisibleEmailButNotHiddenOne()
+    {
+        db.SkipIfUnavailable();
+
+        var visible = await List(new GameListQuery.Search("dragon@"));
+        var hidden = await List(new GameListQuery.Search("secret@"));
+
+        // Почта «secret@example.com» есть у двух игр: у 904 она скрыта, у 915 — нет (там скрыта сама игра).
+        await Assert.That(visible.Select(r => r.Id.Value)).IsEquivalentTo([TestData.Games.Active]);
+        await Assert.That(hidden.Select(r => r.Id.Value)).IsEquivalentTo([915]);
+    }
+
+    [Test]
     public async Task SuggestionsAreUniqueNamesOfGamesGroupsAndPolygons()
     {
         db.SkipIfUnavailable();

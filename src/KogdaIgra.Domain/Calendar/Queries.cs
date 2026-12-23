@@ -27,7 +27,7 @@ public closed record GameListQuery
     /// <summary>Удалённые игры, включая слитые (у них строка без даты).</summary>
     public sealed record Deleted : GameListQuery;
 
-    /// <summary>Поиск по названию, МГ, почте, полигону, сайту, ЖЖ, Facebook (<c>get_search</c>, ILIKE).</summary>
+    /// <summary>Поиск по названию, МГ, почте (кроме скрытой), полигону, сайту, ЖЖ, Facebook (<c>get_search</c>, ILIKE).</summary>
     public sealed record Search(string Text) : GameListQuery;
 
     /// <summary>Пересечения по датам с игрой (<c>get_intersections</c>).</summary>
