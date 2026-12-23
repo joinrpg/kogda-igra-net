@@ -1,0 +1,151 @@
+@* Таблица игр — классы Calendar, MainCalendar и BestCalendar из appcode/. Общая для календаря, поиска и очередей.
+   Столбец «Изменить» и пометки для редактора появятся вместе со входом (#89). *@
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Games
+@using KogdaIgra.Domain.Users
+@inject CalendarClock Clock
+
+<table id="calendar">
+    <tr>
+        <th class="status-column">Статус</th>
+        <th class="name-column">Название</th>
+        <th class="region-column">Регион</th>
+        <th class="date-column">Сроки</th>
+        <th class="type-column">Тип игры</th>
+        <th class="polygon-column">Полигон</th>
+        <th class="players-column" title="Количество игроков">Иг-ов</th>
+        <th class="mg-column">Мастерская группа</th>
+        @if (ShowLikes)
+        {
+            <th class="vk-likes-column">Лайки</th>
+        }
+    </tr>
+    @{ int? previousMonth = null; }
+    @foreach (var game in visibleGames)
+    {
+        var month = game.Date?.Begin.Month;
+        if (GroupByMonth && month is { } newMonth && newMonth != previousMonth)
+        {
+            <tr class="month_header">
+                <td colspan="@ColumnCount">
+                    @if (previousMonth is null)
+                    {
+                        <br>
+                        @foreach (var other in months)
+                        {
+                            @if (other == newMonth)
+                            {
+                                <b>@CalendarText.GetMonthName(other)</b>
+                            }
+                            else
+                            {
+                                <a href="#@CalendarText.GetMonthAnchor(other)">@CalendarText.GetMonthName(other)</a>
+                            }
+                            @(" ")
+                        }
+                    }
+                    else
+                    {
+                        <b id="@CalendarText.GetMonthAnchor(newMonth)"><br>@CalendarText.GetMonthName(newMonth)</b>
+                        @(" ")<a href="#top">^</a>
+                    }
+                </td>
+            </tr>
+            previousMonth = newMonth;
+        }
+
+        var status = game.GetDisplayedStatus(Clock.Today);
+        <tr class="@(game.Status.IsCancelled ? "cancel_game" : null)">
+            <td class="@CalendarText.GetStyle(status)" id="@(game.IsCurrentDate ? $"{game.Id.Value}" : null)">@status.DisplayName@if (game.ReviewCount > 0)
+            {
+                <br>@CalendarText.FormatCount(game.ReviewCount, "рецензия", "рецензии", "рецензий")
+            }
+            @if (game.PhotoCount > 0)
+            {
+                <br>@CalendarText.FormatCount(game.PhotoCount, "фотоотчет", "фотоотчета", "фотоотчетов")
+            }</td>
+            <td class="game_name">
+                @if (game.SiteHref is { } site)
+                {
+                    <LinkIcon Href="@site" Icon="world_link.png" />
+                }
+                @if (game.Social.VkGroupUri is { } vk)
+                {
+                    <LinkIcon Href="@vk.OriginalString" Icon="vk.png" />
+                }
+                @if (game.Social.LiveJournalCommunityUri is { } liveJournal)
+                {
+                    <LinkIcon Href="@liveJournal.OriginalString" Icon="livejournal.png" />
+                }
+                @if (game.Social.FacebookGroupUri is { } facebook)
+                {
+                    <LinkIcon Href="@facebook.OriginalString" Icon="facebook.png" />
+                }
+                @if (game.Social.TelegramChannelUri is { } channel)
+                {
+                    <LinkIcon Href="@channel.OriginalString" Icon="telegram.png" />
+                }
+                <a href="/game/@game.Id.Value/" rel="nofollow">@game.Name.Value</a>
+            </td>
+            <td title="@game.References.Region.Name" class="game_region">@game.References.Region.ShortName</td>
+            @if (game.Date is { } date)
+            {
+                <td title="@CalendarText.FormatDaysOfWeek(date)" class="game_date">@CalendarText.FormatDates(date, ShowYear)</td>
+            }
+            else
+            {
+                <td class="game_date"></td>
+            }
+            <td class="game_type">@game.References.Type.Name</td>
+            <td class="game_polygon">@game.References.Polygon.Name</td>
+            <td class="game_players_count">@(game.PlayersCount is > 0 ? game.PlayersCount : null)</td>
+            <td class="game_mg">
+                @if (Viewer.VisibleEmail(game) is { } email)
+                {
+                    <LinkIcon Href="@($"mailto:{email.Value}")" Title="@email.Value" Icon="email.png" />
+                }
+                @if (game.Social.TelegramContactUri is { } contact)
+                {
+                    <LinkIcon Href="@contact.OriginalString" Title="@game.Social.TelegramContact" Icon="telegram.png" />
+                }
+                @game.MasterGroup
+            </td>
+            @if (ShowLikes)
+            {
+                <td class="game_vk_likes">@game.VkLikes</td>
+            }
+        </tr>
+    }
+</table>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GameRow> Games { get; set; } = [];
+
+    /// <summary>Кто смотрит: от этого зависят скрытые игры и почта.</summary>
+    [Parameter]
+    public Viewer Viewer { get; set; } = Viewer.Guest;
+
+    /// <summary>Заголовки месяцев с оглавлением — главный календарь. Игры должны идти по порядку дат.</summary>
+    [Parameter]
+    public bool GroupByMonth { get; set; }
+
+    /// <summary>Год в датах: нужен спискам, где игры не за один год.</summary>
+    [Parameter]
+    public bool ShowYear { get; set; } = true;
+
+    /// <summary>Столбец «Лайки» — популярные игры.</summary>
+    [Parameter]
+    public bool ShowLikes { get; set; }
+
+    private IReadOnlyList<GameRow> visibleGames = [];
+    private IReadOnlyList<int> months = [];
+
+    private int ColumnCount => ShowLikes ? 9 : 8;
+
+    protected override void OnParametersSet()
+    {
+        visibleGames = [.. Games.Where(g => Viewer.CanSee(g.Visibility))];
+        months = [.. visibleGames.Select(g => g.Date?.Begin.Month).OfType<int>().Distinct().Order()];
+    }
+}

@@ -1,0 +1,15 @@
+@* get_link_icon из appcode/calendar.php. После значка — неразрывный пробел, чтобы он не отрывался от текста. *@
+<a href="@Href"><img src="/img/@Icon" width="16" height="16" title="@(Title ?? Href)" alt="@Href" class="link_icon"></a>@("\u00a0")
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    /// <summary>Имя файла в <c>/img/</c>.</summary>
+    [Parameter, EditorRequired]
+    public string Icon { get; set; } = "";
+
+    /// <summary>Подсказка; по умолчанию — сам адрес.</summary>
+    [Parameter]
+    public string? Title { get; set; }
+}

@@ -7,7 +7,6 @@ namespace KogdaIgra.CompatTests;
 /// <c>get_best</c> в <c>appcode/logic/gamelist.php</c>).
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(84)]
 public class BestGamesTests(SiteFixture site)
 {
     private async Task<string> GetAsync(string url)

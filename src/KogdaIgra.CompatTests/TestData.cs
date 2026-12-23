@@ -38,7 +38,18 @@ public static class TestData
         /// (<c>meta_polygon = 1</c>) — попадает сразу в две очереди.
         /// </summary>
         public const int WithUnclearStatus = 907;
+
+        /// <summary>
+        /// Отменённый конвент прошлого года, идущий через Новый год: со всеми соцсетями и сайтом без схемы.
+        /// </summary>
+        public const int CancelledConvention = 916;
     }
+
+    /// <summary>Название отменённого конвента — со спецсимволами HTML.</summary>
+    public const string CancelledConventionName = "Конвент <Зимний> & Ко";
+
+    /// <summary>Игра прошлого года с <c>show_flags = 1</c>: её видят только редакторы.</summary>
+    public const string HiddenGameName = "Скрытая от посторонних игра";
 
     /// <summary>Название активной игры — ожидаемое значение для ассертов.</summary>
     public const string ActiveGameName = "Тестовая игра про дракона";

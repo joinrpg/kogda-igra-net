@@ -1,8 +1,129 @@
+@* Календарь — index.php. Короткие адреса — в CalendarAddress; параметры ?region=…&year=… понимает только «/». *@
 @page "/"
+@page "/index.php"
+@attribute [Route(CalendarAddress.YearRoute)]
+@attribute [Route(CalendarAddress.SectionRoute)]
+@attribute [Route(CalendarAddress.SectionYearRoute)]
+@attribute [Route(CalendarAddress.BestYearRoute)]
+@attribute [Route(CalendarAddress.BestRegionRoute)]
+@attribute [Route(CalendarAddress.BestRegionYearRoute)]
+@using JoinRpg.Common.PrimitiveTypes
 @using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Games
+@using KogdaIgra.Domain.Geography
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Components.Calendar
+@inject SiteMenuDataProvider MenuData
+@inject IGameRepository GameRepository
 @inject CalendarClock Clock
+@inject NavigationManager Navigation
 
-@* Заготовка: календарь на этом адресе делает #84 *@
-<SitePage Year="Clock.CurrentYear">
-    <p>Новая версия сайта в разработке. Календарь игр — на <a href="https://kogda-igra.ru/">kogda-igra.ru</a>.</p>
+@{
+    // Ещё загружается, либо ответ — 404 или редирект.
+    if (games is null)
+    {
+        return;
+    }
+}
+
+<SitePage Year="year" Region="region">
+    @if (mostPopular is not null)
+    {
+        <br>
+        <div class="adblock">
+            Самая популярная игра: <a href="/game/@mostPopular.Id.Value/">@mostPopular.Name.Value</a>
+            (<a href="@bestLink">Другие популярные игры</a>)
+        </div>
+    }
+    <GameGrid Games="games" GroupByMonth="!isBest" ShowYear="false" ShowLikes="isBest" />
 </SitePage>
+
+@code {
+    /// <summary>Код региона, <c>konvent</c> или <c>best</c>.</summary>
+    [Parameter]
+    public string? Section { get; set; }
+
+    [Parameter]
+    public string? RouteYear { get; set; }
+
+    /// <summary>Код региона в <c>/best/{регион}/</c>.</summary>
+    [Parameter]
+    public string? BestRegion { get; set; }
+
+    [SupplyParameterFromQuery(Name = "year")]
+    private string? QueryYear { get; set; }
+
+    [SupplyParameterFromQuery(Name = "region")]
+    private string? QueryRegion { get; set; }
+
+    [SupplyParameterFromQuery(Name = "region_name")]
+    private string? QueryRegionName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "konvent")]
+    private string? QueryConventions { get; set; }
+
+    [SupplyParameterFromQuery(Name = "best")]
+    private string? QueryBest { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private int year;
+    private MacroRegion? region;
+    private bool isBest;
+    private string bestLink = "";
+    private IReadOnlyList<GameRow>? games;
+    private GameRow? mostPopular;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Короткий адрес важнее параметров: правила .htaccess строку запроса отбрасывали.
+        var isShortAddress = Section is not null || RouteYear is not null;
+        isBest = isShortAddress ? IsSection(CalendarAddress.Best) : QueryBest == "1";
+        var onlyConventions = isShortAddress ? IsSection(CalendarAddress.Conventions) : QueryConventions == "1";
+
+        var yearText = isShortAddress ? RouteYear : QueryYear;
+        if (BestRegion is not null)
+        {
+            yearText ??= $"{CalendarAddress.BestDefaultYear}";
+        }
+
+        switch (CalendarAddress.ParseYear(yearText, Clock.CurrentYear))
+        {
+            case YearResult.Malformed:
+                Navigation.NotFound();
+                return;
+            case YearResult.OutOfRange:
+                // Не NavigateTo: он подставил бы полный адрес сайта, а в PHP — просто «/».
+                HttpContext.Response.Redirect("/");
+                return;
+            case YearResult.Valid(var validYear):
+                year = validYear;
+                break;
+        }
+
+        var ct = HttpContext.RequestAborted;
+        var regions = (await MenuData.Get(ct)).Regions;
+        var regionInfo = isShortAddress
+            ? BestRegion is not null
+                ? CalendarAddress.FindRegion(regions, BestRegion)
+                : CalendarAddress.FindRegionOfSection(regions, Section)
+            : CalendarAddress.FindRegion(regions, QueryRegionName) ?? CalendarAddress.FindRegionById(regions, QueryRegion);
+        region = regionInfo?.Id;
+        var filter = region is { } id ? new RegionFilter.SingleRegion(id) : RegionFilter.All;
+
+        if (isBest)
+        {
+            games = await GameRepository.List(new GameListQuery.BestOfYear(year, filter), ct);
+            return;
+        }
+
+        // Рекламируется игра текущего года, даже если открыт другой. Скрытую редактором не рекламируем.
+        mostPopular = (await GameRepository.List(new GameListQuery.BestOfYear(Clock.CurrentYear, filter), ct))
+            .FirstOrDefault(g => g.Visibility == GameVisibility.Public);
+        bestLink = $"/best{(regionInfo is null ? "/" : $"/{regionInfo.Code}/")}{Clock.CurrentYear}/";
+        games = await GameRepository.List(new GameListQuery.MainCalendar(new CalendarQuery(year, filter, onlyConventions)), ct);
+    }
+
+    private bool IsSection(string name) => string.Equals(Section, name, StringComparison.OrdinalIgnoreCase);
+}

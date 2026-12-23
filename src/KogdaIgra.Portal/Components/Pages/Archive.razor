@@ -1,0 +1,20 @@
+@page "/archive"
+@page "/archive/index.php"
+@inject SiteMenuDataProvider MenuData
+
+<SitePage Title="Архив старых лет">
+    <h1>Архив старых лет</h1>
+    @for (var i = 0; i < years.Count; i++)
+    {
+        @(i > 0 ? " :: " : "")<a href="/@years[i]/">@years[i]</a>
+    }
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<int> years = [];
+
+    protected override async Task OnInitializedAsync() => years = (await MenuData.Get(HttpContext.RequestAborted)).Years;
+}

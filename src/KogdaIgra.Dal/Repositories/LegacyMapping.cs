@@ -45,6 +45,9 @@ internal static class LegacyMapping
 
     public static string? EmptyToNull(string? value) => string.IsNullOrEmpty(value) ? null : value;
 
+    /// <summary>Сайт и соцсети: PHP обрезает пробелы при показе (<c>write_game_icons</c>), в старых записях они бывают.</summary>
+    private static string? ToLinkText(string? value) => EmptyToNull(value?.Trim());
+
     /// <summary>Строка <c>ki_game_date</c> без даты начала не бывает датой игры.</summary>
     public static DateRange? ToDateRange(KiGameDate date)
         => date.Begin is { } begin ? DateRange.FromUserInput(begin, date.Time ?? 1) : null;
@@ -56,7 +59,7 @@ internal static class LegacyMapping
     public static GameDescription ToDescription(KiGame game, Region region)
         => new(
             new GameName(game.Name ?? ""),
-            EmptyToNull(game.Uri),
+            ToLinkText(game.Uri),
             game.Type ?? new GameTypeIdentification(0),
             region,
             game.Polygon ?? Polygon.UnknownId,
@@ -67,11 +70,11 @@ internal static class LegacyMapping
 
     public static GameSocialLinks ToSocialLinks(KiGame game)
         => new(
-            EmptyToNull(game.VkClub),
-            EmptyToNull(game.TelegramChannel),
-            EmptyToNull(game.TelegramContact),
-            EmptyToNull(game.LjComm),
-            EmptyToNull(game.FbComm));
+            ToLinkText(game.VkClub),
+            ToLinkText(game.TelegramChannel),
+            ToLinkText(game.TelegramContact),
+            ToLinkText(game.LjComm),
+            ToLinkText(game.FbComm));
 
     public static GameEditorialData ToEditorial(KiGame game)
         => new(
