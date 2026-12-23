@@ -1,0 +1,26 @@
+@* service/message.php: короткие сообщения, текст зависит от адреса *@
+@page "/game/thanks"
+@page "/edit/already"
+@page "/service/message.php"
+
+<SitePage Title="@message.Title">
+    <br>
+    @message.Text
+</SitePage>
+
+@code {
+    private static readonly Dictionary<string, (string Title, string Text)> Messages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/game/thanks"] = ("Добавление игры", "Спасибо за добавление игры! Редакторы добавят игру в календарь как можно быстрее."),
+        ["/edit/already"] = ("Добавление игры", "Ссылка уже обработана, спасибо!"),
+    };
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private (string Title, string Text) message;
+
+    // Прямое обращение к message.php даёт пустое сообщение, как и в PHP.
+    protected override void OnInitialized()
+        => message = Messages.GetValueOrDefault($"{HttpContext.Request.Path}".TrimEnd('/'), ("", ""));
+}

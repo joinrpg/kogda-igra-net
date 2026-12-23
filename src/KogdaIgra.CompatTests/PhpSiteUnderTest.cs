@@ -46,6 +46,7 @@ internal sealed class PhpSiteUnderTest : ISiteUnderTest
             .WithEnvironment("POSTGRES_PASSWORD", TestEnvironment.DatabasePassword)
             .WithEnvironment("SITENAME_HOST", $"localhost:{hostPort}")
             .WithEnvironment("SITENAME_SCHEME", "http")
+            .WithEnvironment("SITE_BANNER", SiteFixture.BannerText)
             .WithEnvironment("JOINRPG_ID_BASE", $"http://{TestEnvironment.IdentityNetworkAlias}:8080")
             .WithEnvironment("JOINRPG_CLIENT_ID", SiteFixture.OAuthClientId)
             .WithEnvironment("JOINRPG_CLIENT_SECRET", SiteFixture.OAuthClientSecret)
@@ -117,7 +118,7 @@ internal sealed class PhpSiteUnderTest : ISiteUnderTest
         return $"PHPSESSID={sessionId}";
     }
 
-    private static int FindFreePort()
+    internal static int FindFreePort()
     {
         var listener = new TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start();

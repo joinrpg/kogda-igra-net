@@ -5,7 +5,6 @@ namespace KogdaIgra.CompatTests;
 /// страница-заглушка с сообщениями.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(83)]
 public class ServicePagesTests(SiteFixture site)
 {
     [Test]
@@ -20,6 +19,20 @@ public class ServicePagesTests(SiteFixture site)
         // ErrorDocument 404 /404/ в .htaccess, а сама страница выставляет статус
         // явно через header(). Тут приложение честно отдаёт 404 — в отличие от
         // фатальных ошибок, которые уходят с 200.
+        await Assert.That((int)response.StatusCode).IsEqualTo(404);
+        await Assert.That(SiteResponse.Parse(body).Body!.TextContent).Contains("Страница не найдена");
+    }
+
+    [Test]
+    public async Task UnknownUrlServesNotFoundPageToPostToo()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        using var response = await client.PostAsync(
+            "/такой-страницы-точно-нет/", new FormUrlEncodedContent([]));
+        var body = await response.Content.ReadAsStringAsync();
+
         await Assert.That((int)response.StatusCode).IsEqualTo(404);
         await Assert.That(SiteResponse.Parse(body).Body!.TextContent).Contains("Страница не найдена");
     }

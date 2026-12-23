@@ -1,21 +1,26 @@
 #!/usr/bin/env bash
 # Проверяет собранный образ портала: стартует, видит базу, отвечает на пробы и отдаёт страницу.
-# Поднимает свой Postgres в отдельной сети и всё за собой убирает.
+# Поднимает свой Postgres в отдельной сети и всё за собой убирает. Схема — из образа PHP-версии,
+# как в compat-тестах: меню на каждой странице читает регионы и годы из базы.
 #
 #   utils/smoke-portal.sh [образ]
 set -euo pipefail
 
 image="${1:-joinrpg/kogda-igra-portal:latest}"
+php_image="${KOGDA_IGRA_IMAGE:-ghcr.io/joinrpg/kogda-igra:latest}"
 name="kogda-igra-smoke-$$"
 
 cleanup() {
-  docker rm -f -v "$name-app" "$name-db" > /dev/null 2>&1 || true
+  docker rm -f -v "$name-app" "$name-db" "$name-php" > /dev/null 2>&1 || true
   docker network rm "$name" > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 docker network create "$name" > /dev/null
-docker run -d --name "$name-db" --network "$name" -e POSTGRES_PASSWORD=smoke postgres:15.18 > /dev/null
+docker create --name "$name-php" "$php_image" > /dev/null
+docker create --name "$name-db" --network "$name" -e POSTGRES_PASSWORD=smoke postgres:15.18 > /dev/null
+docker cp "$name-php:/db-init/." - | docker cp - "$name-db:/docker-entrypoint-initdb.d"
+docker start "$name-db" > /dev/null
 docker run -d --name "$name-app" --network "$name" -p 127.0.0.1::8080 \
   -e "ConnectionStrings__KogdaIgra=Host=$name-db;Database=postgres;Username=postgres;Password=smoke" \
   "$image" > /dev/null
@@ -41,7 +46,15 @@ live="$(curl -fsS --max-time 5 "http://$address/health/live")" || fail "/health/
 [ "$live" = "Healthy" ] || fail "/health/live: '$live' вместо Healthy"
 
 # Заголовок — как от прокси; без него страница ответит редиректом на https.
-page="$(curl -fsS --max-time 10 -H 'X-Forwarded-Proto: https' "http://$address/")" || fail "главная не открывается"
-[[ "$page" == *"<h1>"* ]] || fail "на главной нет заголовка"
+get() {
+  curl -fsS --max-time 10 --compressed -H 'X-Forwarded-Proto: https' "http://$address/$1"
+}
+
+page="$(get "")" || fail "главная не открывается"
+[[ "$page" == *'href="/msk/"'* ]] || fail "в меню нет регионов из базы"
+
+# Имя файла стилей содержит отпечаток, и лежит он в образе ещё и сжатым.
+stylesheet="$(grep -o 'default[^"]*\.css' <<< "$page" | head -n 1)"
+[[ "$(get "$stylesheet")" == *".menu_strip"* ]] || fail "стили /$stylesheet не отдаются"
 
 echo "Образ $image работает"

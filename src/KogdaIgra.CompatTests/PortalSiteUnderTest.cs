@@ -17,8 +17,10 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
 
     public async Task<Uri> StartAsync(TestEnvironment environment)
     {
-        factory = new PortalFactory(environment.ConnectionString);
-        factory.UseKestrel(0);
+        // Порт выбираем сами, как и для PHP: публичный адрес сайта — часть его настроек.
+        var port = PhpSiteUnderTest.FindFreePort();
+        factory = new PortalFactory(environment.ConnectionString, $"127.0.0.1:{port}");
+        factory.UseKestrel(port);
         factory.StartServer();
 
         var addresses = factory.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()
@@ -53,7 +55,7 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
         }
     }
 
-    private sealed class PortalFactory(string connectionString) : WebApplicationFactory<Program>
+    private sealed class PortalFactory(string connectionString, string host) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -65,6 +67,9 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
 
             // Тесты ходят по http, прокси с X-Forwarded-Proto перед порталом здесь нет.
             _ = builder.UseSetting("HttpsRedirection:Enabled", "false");
+
+            _ = builder.UseSetting("Site:Host", host);
+            _ = builder.UseSetting("Site:Banner", SiteFixture.BannerText);
         }
     }
 }

@@ -1,0 +1,8 @@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Options
+
+<a href="mailto:@Email">@Email</a>
+
+@code {
+    private string Email => Options.Value.GetEditorsEmail();
+}

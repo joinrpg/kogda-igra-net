@@ -1,7 +1,8 @@
 @page "/"
+@using KogdaIgra.Domain.Calendar
+@inject CalendarClock Clock
 
 @* Заготовка: календарь на этом адресе делает #84 *@
-<PageTitle>Когда-Игра</PageTitle>
-
-<h1>Когда-Игра</h1>
-<p>Новая версия сайта в разработке. Календарь игр — на <a href="https://kogda-igra.ru/">kogda-igra.ru</a>.</p>
+<SitePage Year="Clock.CurrentYear">
+    <p>Новая версия сайта в разработке. Календарь игр — на <a href="https://kogda-igra.ru/">kogda-igra.ru</a>.</p>
+</SitePage>

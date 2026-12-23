@@ -9,6 +9,7 @@
     <ContainerRepository>joinrpg/kogda-igra-portal</ContainerRepository>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="JoinRpg.Common.PrimitiveTypes" />
     <PackageReference Include="JoinRpg.Common.WebInfrastructure" />
   </ItemGroup>
   <ItemGroup>

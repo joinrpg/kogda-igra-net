@@ -1,0 +1,7 @@
+@* show_user_link из appcode/funcs.php *@
+<span style="white-space: nowrap"><img src="/img/userinfo.gif" alt=""><a href="/user/@Username"><b>@Username</b></a></span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Username { get; set; } = "";
+}

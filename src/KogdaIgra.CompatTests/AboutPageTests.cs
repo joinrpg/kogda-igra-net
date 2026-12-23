@@ -6,7 +6,6 @@ namespace KogdaIgra.CompatTests;
 /// закрепить: при портировании такие мелочи теряются незаметно.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(83)]
 public class AboutPageTests(SiteFixture site)
 {
     private async Task<string> GetAboutAsync()

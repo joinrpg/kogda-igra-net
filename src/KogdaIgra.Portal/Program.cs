@@ -1,6 +1,10 @@
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using JoinRpg.Common.WebInfrastructure;
 using KogdaIgra.Dal;
+using KogdaIgra.Portal;
 using KogdaIgra.Portal.Components;
+using KogdaIgra.Portal.Components.Layout;
 
 const string appName = "KogdaIgra.Portal";
 
@@ -14,24 +18,48 @@ builder.AddJoinWebPlatform(
 
 builder.Services.AddKogdaIgraDal(builder.Configuration, builder.Environment);
 
+builder.Services.AddOptions<SiteOptions>().BindConfiguration("Site");
+builder.Services.AddMemoryCache();
+builder.Services.AddTransient<SiteMenuDataProvider>();
+
 builder.Services.AddRazorComponents();
+
+// По умолчанию кириллица уходит в HTML кодами вида &#x41A; — страницы в разы больше и нечитаемы.
+builder.Services.AddSingleton(HtmlEncoder.Create(UnicodeRanges.All));
 
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error", createScopeForErrors: true);
-    app.UseErrorPageReExecuteAsGet();
 }
+
+// Ненайденный адрес показывает страницу /404 с тем же статусом.
+app.UseStatusCodePagesWithReExecute("/{0}", createScopeForStatusCodePages: true);
+app.UseErrorPageReExecuteAsGet();
+
+// Повторный запуск выбирает маршрут ещё по исходному методу, и на POST страница ошибки не находится.
+// Поэтому маршрут выбирается заново, уже по GET. На обычный запрос это не влияет: маршрута у него ещё нет.
+app.Use((context, next) =>
+{
+    context.SetEndpoint(null);
+    return next(context);
+});
+app.UseRouting();
 
 app.UseOpenTelemetryPrometheusScrapingEndpoint();
 app.UseJoinRequestLogging();
+app.UseLegacyDomainRedirects();
 
 app.UseRequestLocalization("ru-RU");
 app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>();
+app.MapLegacyUrls();
 app.MapJoinHealthChecks();
+
+// Без этого POST на неизвестный адрес получает 405, а не 404.
+app.MapFallback("{**path}", () => Results.NotFound());
 
 app.Run();
