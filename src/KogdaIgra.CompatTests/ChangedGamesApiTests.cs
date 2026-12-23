@@ -7,8 +7,9 @@ namespace KogdaIgra.CompatTests;
 /// Внешняя система запоминает момент последнего обхода и спрашивает, что поменялось
 /// с тех пор (<c>appcode/logic/gamelist.php</c>, <c>get_games_by_timestamp</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ChangedGamesApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(87)]
+public class ChangedGamesApiTests(SiteFixture site)
 {
     private async Task<JsonElement> GetChangedAsync(DateTimeOffset since)
     {
@@ -27,7 +28,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReturnsGamesChangedAfterTimestamp()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Свежие правки засеяны сутки и двое суток назад.
         var games = await GetChangedAsync(DateTimeOffset.UtcNow.AddDays(-3));
@@ -40,7 +41,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task RespectsTheTimestampBoundary()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Между правками: та, что суточной давности, попадает, двухсуточная — нет.
         var ids = Ids(await GetChangedAsync(DateTimeOffset.UtcNow.AddHours(-36)));
@@ -52,7 +53,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReturnsEmptyArrayWhenNothingChanged()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var games = await GetChangedAsync(DateTimeOffset.UtcNow.AddDays(1));
 
@@ -63,7 +64,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task HidesGamesAwaitingModeration()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // deleted_flag = -1 отфильтровывается явно: наружу не должно попадать то,
         // что ещё не одобрено модератором.
@@ -75,7 +76,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReportsDeletedGamesSoConsumersCanDropThem()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // А вот удалённые (deleted_flag = 1) отдаются — иначе потребитель никогда
         // не узнал бы, что игру убрали из календаря, и хранил бы её вечно.
@@ -96,7 +97,7 @@ public class ChangedGamesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task EntryCarriesUpdateDateInIsoFormat()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var games = await GetChangedAsync(DateTimeOffset.UtcNow.AddDays(-3));
         var entry = games.EnumerateArray()

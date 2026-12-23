@@ -9,5 +9,10 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="AngleSharp" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Портал — вторая цель прогона (COMPAT_TARGET=dotnet), поднимается в процессе тестов -->
+    <ProjectReference Include="..\KogdaIgra.Portal\KogdaIgra.Portal.csproj" />
   </ItemGroup>
 </Project>

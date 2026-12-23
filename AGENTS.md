@@ -69,7 +69,8 @@ dotnet tool restore                                 # Локальные инс�
 dotnet build
 dotnet format                                       # Применить стиль кода (обязательно перед коммитом)
 dotnet format --verify-no-changes --severity warn   # Проверка, ровно такая же в CI (.github/workflows/build.yml)
-dotnet test                                         # Все тесты
+dotnet test                                         # Все тесты; compat — против PHP
+COMPAT_TARGET=dotnet dotnet test --project src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj   # Compat — против порта
 ```
 
 Прогон тестов требует только поднятого Docker: образ PHP-версии публичный (см. ниже).
@@ -93,11 +94,14 @@ dotnet test                                         # Все тесты
   API другой, по памяти из joinrpg писать нельзя.
 - MTP-режим включается секцией `"test"` в [global.json](global.json). Не в `dotnet.config` — этот
   вариант пробовали, он не работает.
-- Фикстура сайта — `[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]`,
+- Фикстура сайта — `[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]`,
   сама фикстура реализует `IAsyncInitializer` + `IAsyncDisposable`.
 - Динамический пропуск — `Skip.When(condition, reason)`. Им же тесты пропускаются, когда Docker
-  или образ недоступны (`PhpSiteUnderTest.StartupFailure`) — но только локально. В CI (задана
+  или образ недоступны (`SiteFixture.StartupFailure`) — но только локально. В CI (задана
   переменная `CI`) несостоявшийся старт сайта роняет тесты, а не пропускает их.
+- Compat-тесты идут против двух целей: PHP (по умолчанию) и порта (`COMPAT_TARGET=dotnet`). На .NET тест
+  пропускают только атрибутом: `[NotPorted(issue)]` — раздел ещё не перенесён, снять в PR с переносом;
+  `[PhpOnly(reason, issue)]` — сознательное расхождение, нужна строка в [docs/divergences.md](docs/divergences.md).
 - **Моки запрещены** — ни Moq, ни NSubstitute. Compat-тест проверяет реальный ответ реального сайта;
   внешние интеграции глушатся отсутствием ключей в окружении контейнера, а не подменой типов.
 - **Готча, проверено экспериментально**: PHP-приложение отдаёт **HTTP 200 даже при сломанной БД** —

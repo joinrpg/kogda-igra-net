@@ -9,8 +9,9 @@ namespace KogdaIgra.CompatTests;
 /// <c>get_user_id()</c> падала с фатальной ошибкой на <c>$_SESSION</c> = null.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ArchiveTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(84)]
+public class ArchiveTests(SiteFixture site)
 {
     private async Task<string> GetArchiveAsync()
     {
@@ -25,7 +26,7 @@ public class ArchiveTests(PhpSiteUnderTest site)
     [Test]
     public async Task PageIsRenderedToTheEnd()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetArchiveAsync();
 
@@ -39,7 +40,7 @@ public class ArchiveTests(PhpSiteUnderTest site)
     [Test]
     public async Task HasTitleAndHeading()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetArchiveAsync());
 
@@ -50,7 +51,7 @@ public class ArchiveTests(PhpSiteUnderTest site)
     [Test]
     public async Task ListsYearsFromCache()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetArchiveAsync());
 

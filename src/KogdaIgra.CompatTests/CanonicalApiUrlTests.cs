@@ -8,8 +8,9 @@ namespace KogdaIgra.CompatTests;
 /// Остальные тесты API бьют по <c>*.php?id=</c>, то есть проверяют обработчик;
 /// здесь проверяется маршрутизация к нему.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class CanonicalApiUrlTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(87)]
+public class CanonicalApiUrlTests(SiteFixture site)
 {
     private async Task<JsonElement> GetJsonAsync(string url)
     {
@@ -22,7 +23,7 @@ public class CanonicalApiUrlTests(PhpSiteUnderTest site)
     [Test]
     public async Task ShortGameUrlReturnsSameDataAsQueryForm()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var short_ = await GetJsonAsync($"/api/game/{TestData.Games.Active}");
         var long_ = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.Active}");
@@ -35,7 +36,7 @@ public class CanonicalApiUrlTests(PhpSiteUnderTest site)
     [Test]
     public async Task ShortGameUrlWorksWithAndWithoutTrailingSlash()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // В отличие от /find/, здесь слэш на конце необязателен и не ломает адрес:
         // правило написано как ([0-9]+)/?$ — группа не жадная до слэша.
@@ -47,7 +48,7 @@ public class CanonicalApiUrlTests(PhpSiteUnderTest site)
     [Test]
     public async Task ShortChangedUrlTakesTimestampFromPath()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var games = await GetJsonAsync("/api/changed/0");
 
@@ -56,9 +57,10 @@ public class CanonicalApiUrlTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("рабочая интеграция", "joinrpg/kogda-igra#74")]
     public async Task ShortAllrpgUrlHitsTheBrokenEndpoint()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Маршрут исправен, а обработчик за ним — нет: отдаёт 200 и пустое тело
         // (joinrpg/kogda-igra#74).
@@ -73,7 +75,7 @@ public class CanonicalApiUrlTests(PhpSiteUnderTest site)
     [Test]
     public async Task ApiDocumentationPageIsPublic()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync("/api/");

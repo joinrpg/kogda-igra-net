@@ -14,15 +14,16 @@ namespace KogdaIgra.CompatTests;
 /// («отменить слияние игр невозможно!»), а на деле не выполняется никогда.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class MergePageTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(93)]
+public class MergePageTests(SiteFixture site)
 {
     [Test]
     [Arguments("")]
     [Arguments("?id=910")]
     public async Task WithoutUsefulParametersRedirectsToHomePage(string query)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Единственная ветка, доходящая до проверки прав: анонимного разворачивает.
         using var client = site.CreateClient(followRedirects: false);
@@ -36,9 +37,10 @@ public class MergePageTests(PhpSiteUnderTest site)
     [Arguments("?id=910&old_id=911", "Undefined constant \"id\" (строка 42: сравнение с id вместо $id)")]
     [Arguments("?id=910&action=merge", "Undefined constant \"merge\" (строка 75: сравнение с merge вместо 'merge')")]
     [Arguments("?name=zzz", "count(null) (строка 57: $old_ids не инициализирован, если поиск ничего не нашёл)")]
+    [PhpOnly("слияние работает, права проверяются до операции", "joinrpg/kogda-igra#76")]
     public async Task AnyUsefulParameterCausesServerError(string query, string reason)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/edit/merge/{query}");
@@ -51,7 +53,7 @@ public class MergePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task MergeActionDoesNotTouchGamesEvenForAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Важное место. В коде слияние выполняется ДО проверки прав:
         //

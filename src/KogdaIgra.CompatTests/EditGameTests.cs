@@ -9,8 +9,9 @@ namespace KogdaIgra.CompatTests;
 /// Тесты меняют БД, поэтому перед каждым база возвращается в исходное состояние.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class EditGameTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(93)]
+public class EditGameTests(SiteFixture site)
 {
     // База восстанавливается и до, и после теста. «До» — чтобы тест не зависел от
     // соседей; «после» — чтобы соседи не зависели от него. Без второго последний
@@ -66,9 +67,10 @@ public class EditGameTests(PhpSiteUnderTest site)
             site.ConnectionString, $"SELECT deleted_flag FROM ki_games WHERE id = {gameId}");
 
     [Test]
+    [NotPorted(95)]
     public async Task ModeratorCanRenameGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string newName = "Переименованная игра";
 
@@ -80,9 +82,10 @@ public class EditGameTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task SaveRedirectsBackToEditForm()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(
             TestData.ModeratorUserId, followRedirects: false);
@@ -97,9 +100,10 @@ public class EditGameTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task EditIsLoggedInUpdatesTable()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var before = await Database.CountAsync(
             site.ConnectionString, "ki_updates", $"game_id = {TestData.Games.Active}");
@@ -119,7 +123,7 @@ public class EditGameTests(PhpSiteUnderTest site)
     [Test]
     public async Task AnonymousVisitorCannotEditExistingGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.PostAsync(
@@ -132,9 +136,10 @@ public class EditGameTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task AnonymousVisitorCanSubmitNewGameForModeration()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string name = "Игра от анонимного посетителя";
 
@@ -150,9 +155,10 @@ public class EditGameTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task ModeratorCanDeleteGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         using var response = await client.PostAsync(EditGameUrl, new FormUrlEncodedContent(
@@ -169,7 +175,7 @@ public class EditGameTests(PhpSiteUnderTest site)
     [Test]
     public async Task AnonymousVisitorCannotDeleteGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.PostAsync(EditGameUrl, new FormUrlEncodedContent(

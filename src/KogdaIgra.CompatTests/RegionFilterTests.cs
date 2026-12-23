@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// <c>/?region=3</c> правилами <c>.htaccess</c>, поэтому проверять надо именно их:
 /// в порту эти маршруты придётся воспроизводить самостоятельно, Apache там не будет.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class RegionFilterTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(84)]
+public class RegionFilterTests(SiteFixture site)
 {
     private async Task<string> GetTextAsync(string url)
     {
@@ -22,7 +23,7 @@ public class RegionFilterTests(PhpSiteUnderTest site)
     [Arguments("/?region=3")]
     public async Task MoscowSectionShowsOnlyMoscowGames(string url)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetTextAsync(url);
 
@@ -35,7 +36,7 @@ public class RegionFilterTests(PhpSiteUnderTest site)
     [Arguments("/?region=2")]
     public async Task SaintPetersburgSectionShowsOnlyItsOwnGames(string url)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetTextAsync(url);
 
@@ -46,7 +47,7 @@ public class RegionFilterTests(PhpSiteUnderTest site)
     [Test]
     public async Task HomePageShowsGamesFromAllRegions()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Без региона фильтр — kr.region_experimental = 0, то есть все неэкспериментальные
         // регионы разом (gamelist.php: get_region_condition).
@@ -59,7 +60,7 @@ public class RegionFilterTests(PhpSiteUnderTest site)
     [Test]
     public async Task RegionColumnShowsSubRegionDisplayName()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync("/"));
@@ -75,7 +76,7 @@ public class RegionFilterTests(PhpSiteUnderTest site)
     [Test]
     public async Task RegionSectionTitleUsesRegionName()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync("/?region=3"));

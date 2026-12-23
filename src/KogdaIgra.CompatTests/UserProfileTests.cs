@@ -6,13 +6,14 @@ namespace KogdaIgra.CompatTests;
 /// <c>.htaccess</c> разворачивает путь в <c>?id=&lt;имя&gt;</c>, а PHP ищет
 /// через <c>get_user_by_name()</c>. Страница открыта всем.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class UserProfileTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(90)]
+public class UserProfileTests(SiteFixture site)
 {
     [Test]
     public async Task ProfileIsPublic()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync($"/user/{TestData.ModeratorUserName}");
@@ -26,7 +27,7 @@ public class UserProfileTests(PhpSiteUnderTest site)
     [Test]
     public async Task ProfileShowsGrantedPrivileges()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var text = SiteResponse.Parse(
@@ -38,9 +39,10 @@ public class UserProfileTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("почта скрыта от посторонних", "joinrpg/kogda-igra#73")]
     public async Task ProfileShowsEmailToAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync($"/user/{TestData.ModeratorUserName}");
@@ -55,7 +57,7 @@ public class UserProfileTests(PhpSiteUnderTest site)
     [Test]
     public async Task UnknownUserRedirectsToHomePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/user/такого-пользователя-нет");
@@ -67,7 +69,7 @@ public class UserProfileTests(PhpSiteUnderTest site)
     [Test]
     public async Task EditFeedLinkIsShownOnlyToModerators()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var feedLink = $"/lenta/user/{TestData.ModeratorUserId}";
 
@@ -86,7 +88,7 @@ public class UserProfileTests(PhpSiteUnderTest site)
     [Test]
     public async Task ProfileCountsRecentEdits()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var text = SiteResponse.Parse(

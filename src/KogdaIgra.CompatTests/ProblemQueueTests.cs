@@ -5,8 +5,9 @@ namespace KogdaIgra.CompatTests;
 /// отфильтрованный по признаку «с игрой что-то не так»
 /// (<c>appcode/logic/problems.php</c>). Все закрыты правом <c>EDIT_GAMES</c>.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ProblemQueueTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(92)]
+public class ProblemQueueTests(SiteFixture site)
 {
     private async Task<string> GetQueueTextAsync(string queue)
     {
@@ -25,7 +26,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Arguments("comment")]
     public async Task QueueIsClosedToAnonymousVisitor(string queue)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/edit/problems/{queue}/");
@@ -43,7 +44,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Arguments("comment", "Проблемные игры :: Есть комментарий")]
     public async Task QueueTitleIsRendered(string queue, string pageName)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var document = SiteResponse.Parse(await client.GetStringAsync($"/edit/problems/{queue}/"));
@@ -56,7 +57,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task NoEmailQueueListsGamesWithEmptyEmailOnly()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("noemail");
 
@@ -69,7 +70,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task NoPlayersCountQueueListsGamesWithNullCount()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("noplayers-count");
 
@@ -81,7 +82,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task AllrpgQueueListsGamesWithoutExternalId()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("allrpg-info");
 
@@ -93,7 +94,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task NoPolygonQueueListsGamesOnPlaceholderPolygon()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("nopolygon");
 
@@ -105,7 +106,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task PassedQueueListsOkGamesWhoseDateHasGone()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("passed");
 
@@ -121,7 +122,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task DeletedGamesNeverAppearInQueues()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         foreach (var queue in new[] { "noemail", "noplayers-count", "allrpg-info", "nopolygon", "passed" })
         {
@@ -135,7 +136,7 @@ public class ProblemQueueTests(PhpSiteUnderTest site)
     [Test]
     public async Task DashboardLinksToProblemQueues()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var body = await client.GetStringAsync("/edit/");

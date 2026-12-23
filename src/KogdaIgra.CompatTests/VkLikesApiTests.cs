@@ -10,8 +10,9 @@ namespace KogdaIgra.CompatTests;
 /// оказывается разрушительным, см. ниже.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class VkLikesApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(95)]
+public class VkLikesApiTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -28,9 +29,10 @@ public class VkLikesApiTests(PhpSiteUnderTest site)
             site.ConnectionString, $"SELECT vk_likes FROM ki_games WHERE id = {gameId}");
 
     [Test]
+    [PhpOnly("при ошибке VK лайки не меняются", "joinrpg/kogda-igra#77")]
     public async Task UnreachableVkZeroesStoredLikes()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // У игры засеяно 50 лайков.
         await Assert.That(await LikesAsync(TestData.MostLikedGameId)).IsEqualTo(50);
@@ -52,9 +54,10 @@ public class VkLikesApiTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("при ошибке VK лайки не меняются", "joinrpg/kogda-igra#77")]
     public async Task EndpointIsOpenToAnyone()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Проверки прав здесь нет вовсе: update-likes.php состоит из четырёх строк
         // и сразу зовёт update_vk_likes_for_game(). Вместе с обнулением выше это
@@ -70,7 +73,7 @@ public class VkLikesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ResponseBodyLeaksDebugOutput()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync(
@@ -84,7 +87,7 @@ public class VkLikesApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task MissingIdStillRunsTheUpdate()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync("/api/game/update-likes.php");

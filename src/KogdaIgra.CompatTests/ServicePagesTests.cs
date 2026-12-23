@@ -4,13 +4,14 @@ namespace KogdaIgra.CompatTests;
 /// Мелкие служебные страницы: ошибка 404, выход, статические тексты и
 /// страница-заглушка с сообщениями.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ServicePagesTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(83)]
+public class ServicePagesTests(SiteFixture site)
 {
     [Test]
     public async Task UnknownUrlServesNotFoundPageWithRealStatus()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync("/такой-страницы-точно-нет/");
@@ -26,7 +27,7 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     [Test]
     public async Task NotFoundPageOpenedDirectlyAlsoReturns404()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync("/404/");
@@ -38,9 +39,10 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(89)]
     public async Task LogoutClearsSessionAndRedirects()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(
             TestData.ModeratorUserId, followRedirects: false);
@@ -67,7 +69,7 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     [Test]
     public async Task ThanksPageIsShownAfterGameIsSubmitted()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Сюда ведёт редирект из api/game/add.php, когда запрос не автоматический.
         using var client = site.CreateClient();
@@ -81,7 +83,7 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     [Test]
     public async Task AlreadyProcessedPageHasItsOwnMessage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var text = SiteResponse.Parse(
@@ -95,7 +97,7 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     [Test]
     public async Task MessagePageWithUnknownUriRendersEmptyMessage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Прямое обращение к service/message.php: такого ключа в таблице сообщений
         // нет, $message остаётся null. Страница всё равно отдаётся, с пустым
@@ -111,9 +113,10 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("страница не портируется, адрес отдаёт 404", "joinrpg/kogda-igra#117")]
     public async Task NoviceGuideIsPublic()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync("/novice/spb/");
@@ -124,9 +127,10 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(90)]
     public async Task LookupByEmailRequiresPrivilegeAndUsername()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Вопреки первому впечатлению, edit/users/by-email — не заготовка:
         // это рабочий обработчик, который ищет пользователя по адресу почты
@@ -150,9 +154,10 @@ public class ServicePagesTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(90)]
     public async Task LookupByEmailRedirectsToExistingUser()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var admin = await site.CreateLoggedInClientAsync(
             TestData.AdminUserId, followRedirects: false);

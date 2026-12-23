@@ -5,8 +5,9 @@ namespace KogdaIgra.CompatTests;
 /// Все ленты закрыты правом <c>EDIT_GAMES</c> и показывают записи <c>ki_updates</c>
 /// за последние три месяца (<c>appcode/logic/updates.php</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class UpdatesFeedTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(91)]
+public class UpdatesFeedTests(SiteFixture site)
 {
     private async Task<string> GetAsModeratorAsync(string url)
     {
@@ -24,7 +25,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Arguments("/lenta/polygon/")]
     public async Task FeedIsClosedToAnonymousVisitor(string url)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync(url);
@@ -41,7 +42,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Arguments("/lenta/polygon/", "Лента изменений :: Полигоны")]
     public async Task FeedTitleIsRenderedForModerator(string url, string pageName)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetAsModeratorAsync(url));
 
@@ -54,7 +55,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task InternalFeedShowsRecentUpdates()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetAsModeratorAsync("/lenta/internal/")).Body!.TextContent;
 
@@ -66,7 +67,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task PatrolFeedHidesOwnUpdates()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetAsModeratorAsync("/lenta/patrol/")).Body!.TextContent;
 
@@ -79,7 +80,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task PersonalFeedShowsOnlyThatUsersUpdates()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // /lenta/user/<id> разворачивается .htaccess в index.php?id=<id>.
         var body = await GetAsModeratorAsync($"/lenta/user/{TestData.ModeratorUserId}");
@@ -96,7 +97,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task PersonalFeedWithoutUserRedirectsToHomePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(
             TestData.ModeratorUserId, followRedirects: false);
@@ -109,7 +110,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task IpFeedShowsUpdatesFromThatAddress()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetAsModeratorAsync($"/lenta/ip/{TestData.AnonymousUpdateIp}");
         var document = SiteResponse.Parse(body);
@@ -123,7 +124,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task IpFeedRejectsMalformedAddress()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Адрес проверяется filter_var(FILTER_VALIDATE_IP); «999.999.999.999»
         // проходит маршрут .htaccess (цифры и точки), но валидацию — нет.
@@ -138,7 +139,7 @@ public class UpdatesFeedTests(PhpSiteUnderTest site)
     [Test]
     public async Task AnonymousUpdateIsAttributedToAnonymous()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(
             await GetAsModeratorAsync($"/lenta/ip/{TestData.AnonymousUpdateIp}")).Body!.TextContent;

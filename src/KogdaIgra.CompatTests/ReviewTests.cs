@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// forum.rpg.ru по <c>topic_id</c>, либо произвольный <c>review_uri</c>
 /// (<c>appcode/review.php</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ReviewTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(85)]
+public class ReviewTests(SiteFixture site)
 {
     private async Task<string> GetGamePageAsync()
     {
@@ -20,7 +21,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task VisibleReviewIsShownOnGamePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetGamePageAsync();
 
@@ -31,7 +32,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task HiddenReviewIsNotShownOnGamePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // get_reviews_for_game() добавляет show_review_flag = 1 — скрытый отзыв
         // виден только в форме редактирования.
@@ -43,7 +44,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task ForumReviewLinkIsBuiltFromTopicId()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetGamePageAsync();
 
@@ -54,9 +55,10 @@ public class ReviewTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(93)]
     public async Task ModeratorSeesHiddenReviewInEditForm()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // get_reviews_for_game_edit() идёт без фильтра по флагу: модератор должен
         // видеть и скрытые отзывы, иначе их нечем было бы вернуть обратно.
@@ -71,7 +73,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReviewsSectionListsGamesWithReviews()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync("/reviews/");
@@ -85,7 +87,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReviewsSectionTitleHasNoSiteNamePrefix()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync("/reviews/"));
@@ -98,7 +100,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReviewsSectionIsDrivenByCounterNotByRows()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Отбор идёт по денормализованному ki_games.review_count, а не по наличию
         // строк в ki_review. Само приложение счётчик поддерживает: при добавлении,
@@ -120,7 +122,7 @@ public class ReviewTests(PhpSiteUnderTest site)
     [Test]
     public async Task LegacyReviewUrlRedirectsToGamePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/reviews/{TestData.Games.WithReviews}");

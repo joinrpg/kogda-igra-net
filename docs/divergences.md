@@ -7,7 +7,7 @@
 Правила:
 
 - Каждая запись — что делает PHP, что делает порт, почему, ссылка на issue.
-- Compat-тест, закрепляющий поведение, которое порт не воспроизводит, при появлении .NET-реализации
+- Compat-тест, закрепляющий поведение, которое порт не воспроизводит,
   помечается `[PhpOnly(reason, issue)]` (ADR 0003). В колонке «Тесты» — какие именно.
 - Расхождение, которое ещё обсуждается, сюда не попадает — оно живёт в
   [вопросах по доменной модели](domain-model-questions.md) до решения.
@@ -18,10 +18,10 @@
 
 | Где | PHP | Порт | Issue | Тесты |
 |---|---|---|---|---|
-| `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | рабочая интеграция | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint` |
+| `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | рабочая интеграция | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint`, `AllrpgApiTests` (кроме `ExistingLinksStillWorkForOtherEndpoints`) |
 | `/photo/preview/<id>` | 404, обработчика нет | отдаёт превью | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
-| `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests` (весь класс) |
-| `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes` |
+| `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests.AnyUsefulParameterCausesServerError` |
+| `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
 | `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`) | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
 | `/help-needed/` | обрывается на fatal error (не подключён `logic.php`) | страница целиком | [#82](https://github.com/joinrpg/kogda-igra/issues/82) | `PhotoAndHelpTests.HelpNeededPageIsTruncatedByFatalError` |
 | Удаление фото (`delete_photo`) | `DELETE ki_photo FROM ki_photo` — синтаксис MySQL, транзакция откатывается, фото остаётся; в журнал (если бы дошло) — тип 15 «Добавлен» | фото удаляется, в журнал — 17 «Удален фотоотчет» | [#153](https://github.com/joinrpg/kogda-igra/issues/153) | нет |
@@ -33,11 +33,13 @@
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
 | `/edit/users/?id=…`, `/help-needed/email/?id=…` | правило `.htaccess` без флага `[QSA]` совпадает с пустым id и затирает строку запроса; `/edit/users/` при этом отдаёт текст ошибки Postgres с HTTP 200 | id из строки запроса принимается | `UserAdminTests.QueryStringFormLeaksDatabaseError`, `PhotoAndHelpTests.HelpNeededFormIgnoresQueryStringId` |
+| `/novice/spb/` | памятка новичку | не портируется, адрес отдаёт 404; судьба страницы — [#117](https://github.com/joinrpg/kogda-igra/issues/117) | `ServicePagesTests.NoviceGuideIsPublic` |
 
 ## Безопасность
 
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
+| Почта в профиле `/user/<имя>` | видна любому посетителю | скрыта от посторонних ([#73](https://github.com/joinrpg/kogda-igra/issues/73)) | `UserProfileTests.ProfileShowsEmailToAnonymousVisitor` |
 | Все POST-формы | принимает `application/x-www-form-urlencoded` без защиты от CSRF | antiforgery-токен — **отдельным шагом** после «1=1» (ADR 0003, раздел 6) | `EditGameTests`, `AddGameApiTests`, `ReviewEditingTests` — правятся вместе с включением |
 
 ## Доменные правила

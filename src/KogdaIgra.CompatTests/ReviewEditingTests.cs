@@ -8,8 +8,9 @@ namespace KogdaIgra.CompatTests;
 /// После каждой операции пересчитывается <c>ki_games.review_count</c>.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ReviewEditingTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(95)]
+public class ReviewEditingTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -39,7 +40,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task ModeratorCanAddReview()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string author = "Новый автор";
 
@@ -65,7 +66,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task AddingReviewRecalculatesCounter()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         using var response = await client.PostAsync(EditGameUrl, new FormUrlEncodedContent(
@@ -87,7 +88,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task ModeratorCanHideReview()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         using var response = await client.PostAsync(EditGameUrl, new FormUrlEncodedContent(
@@ -112,7 +113,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task HiddenReviewDisappearsFromGamePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         using var deletion = await client.PostAsync(EditGameUrl, new FormUrlEncodedContent(
@@ -132,7 +133,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task ModeratorCanRestoreHiddenReview()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
 
@@ -161,7 +162,7 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     [Test]
     public async Task AnonymousVisitorCannotAddReview()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var before = await VisibleReviewCountAsync();
 
@@ -183,9 +184,10 @@ public class ReviewEditingTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("учётки-заглушки не заводятся", "docs/domain-model-questions.md, вопрос 38")]
     public async Task ReviewWithLiveJournalAuthorCreatesUser()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string ljName = "новыйжжюзер";
 

@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// (<c>edit/polygons/index.php</c>).
 /// <para>Тесты меняют БД, поэтому состояние восстанавливается до и после каждого.</para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class PolygonAdminTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(93)]
+public class PolygonAdminTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -27,7 +28,7 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task SectionIsClosedToAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync(PolygonsUrl);
@@ -39,7 +40,7 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task CalendarModeratorCannotEditPolygons()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Третье независимое право: EDIT_GAMES сюда не пускает.
         using var client = await site.CreateLoggedInClientAsync(
@@ -52,7 +53,7 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task PolygonEditorSeesList()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.PolygonEditorUserId);
         var body = await client.GetStringAsync(PolygonsUrl);
@@ -69,7 +70,7 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task ListHidesPlaceholderPolygons()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.PolygonEditorUserId);
         var body = await client.GetStringAsync(PolygonsUrl);
@@ -82,7 +83,7 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task DeleteButtonIsShownOnlyForPolygonWithoutGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.PolygonEditorUserId);
         var body = await client.GetStringAsync(PolygonsUrl);
@@ -93,9 +94,10 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task PolygonEditorCanAddPolygon()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string name = "Новый полигон из теста";
 
@@ -116,9 +118,10 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task PolygonEditorCanRenamePolygon()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string name = "Переименованный полигон";
 
@@ -137,9 +140,10 @@ public class PolygonAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task PolygonEditorCanDeleteEmptyPolygon()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.PolygonEditorUserId);
         using var response = await client.PostAsync(PolygonsUrl, new FormUrlEncodedContent(

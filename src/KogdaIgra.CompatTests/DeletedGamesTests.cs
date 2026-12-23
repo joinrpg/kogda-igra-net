@@ -4,15 +4,16 @@ namespace KogdaIgra.CompatTests;
 /// Контракт раздела удалённых игр <c>/edit/deleted-games/</c> — парная операция
 /// к мягкому удалению из формы редактирования.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class DeletedGamesTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(92)]
+public class DeletedGamesTests(SiteFixture site)
 {
     private const string Url = "/edit/deleted-games/";
 
     [Test]
     public async Task SectionIsClosedToAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync(Url);
@@ -24,7 +25,7 @@ public class DeletedGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task ModeratorSeesOnlyDeletedGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var body = await client.GetStringAsync(Url);
@@ -42,7 +43,7 @@ public class DeletedGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task TitleHasNoSiteNamePrefix()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var document = SiteResponse.Parse(await client.GetStringAsync(Url));
@@ -52,9 +53,10 @@ public class DeletedGamesTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task GameDeletedThroughFormAppearsHere()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         try
         {

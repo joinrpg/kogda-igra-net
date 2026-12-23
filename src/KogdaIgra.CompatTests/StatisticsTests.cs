@@ -5,8 +5,9 @@ namespace KogdaIgra.CompatTests;
 /// Таблица строится по годам из <c>ki_years_cache</c>, а числа считаются
 /// подзапросами по <c>ki_games</c> (<c>appcode/logic/stat.php</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class StatisticsTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(88)]
+public class StatisticsTests(SiteFixture site)
 {
     private async Task<string> GetStatisticsAsync()
     {
@@ -19,7 +20,7 @@ public class StatisticsTests(PhpSiteUnderTest site)
     [Test]
     public async Task PageIsPublicAndTitled()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetStatisticsAsync());
 
@@ -29,7 +30,7 @@ public class StatisticsTests(PhpSiteUnderTest site)
     [Test]
     public async Task TableHasYearAndEventColumns()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetStatisticsAsync()).Body!.TextContent;
 
@@ -41,7 +42,7 @@ public class StatisticsTests(PhpSiteUnderTest site)
     [Test]
     public async Task CurrentYearIsListed()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetStatisticsAsync()).Body!.TextContent;
 
@@ -52,7 +53,7 @@ public class StatisticsTests(PhpSiteUnderTest site)
     [Test]
     public async Task DisclaimerIsShown()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetStatisticsAsync()).Body!.TextContent;
 

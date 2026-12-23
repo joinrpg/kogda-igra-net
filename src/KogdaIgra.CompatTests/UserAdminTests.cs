@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// так что редактор календаря сюда не попадает (<c>edit/users/index.php</c>).
 /// <para>Тесты меняют БД, поэтому состояние восстанавливается до и после каждого.</para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class UserAdminTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(90)]
+public class UserAdminTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -30,7 +31,7 @@ public class UserAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task SectionIsClosedToAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/edit/users/");
@@ -42,7 +43,7 @@ public class UserAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task CalendarModeratorCannotManageUsers()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Права разделены: EDIT_GAMES пускает в очереди модерации и ленты,
         // но не даёт трогать учётные записи.
@@ -57,7 +58,7 @@ public class UserAdminTests(PhpSiteUnderTest site)
     [Test]
     public async Task AdminSeesUserPage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Идентификатор передаётся путём, а не строкой запроса — см. соседний тест.
         using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
@@ -72,9 +73,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("id из строки запроса принимается", "docs/divergences.md, «Маршрутизация»")]
     public async Task QueryStringFormLeaksDatabaseError()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
         using var response = await client.GetAsync($"/edit/users/?id={TestData.PlainUserId}");
@@ -94,9 +96,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task AdminCanGrantPrivilege()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         await Assert.That(await PrivilegeCountAsync(
             TestData.PlainUserId, TestData.EditGamesPrivilegeId)).IsEqualTo(0);
@@ -117,9 +120,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task AdminCanRevokePrivilege()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
         using var response = await client.PostAsync("/edit/users/", new FormUrlEncodedContent(
@@ -137,9 +141,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task GrantingTwiceIsStoppedByPrimaryKey()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // grant_priv делает голый INSERT без проверки на дубль, но схема страхует:
         // у user_privs первичный ключ (uid, pid). Поэтому повторная выдача строку
@@ -162,9 +167,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task AdminCanChangeEmail()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string newEmail = "renamed@example.com";
 
@@ -180,9 +186,10 @@ public class UserAdminTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task EmailAlreadyTakenIsRejected()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // force_set_email обновляет строку только если такого адреса нет у другого
         // пользователя, причём сравнение регистронезависимое (ILIKE) — поэтому
