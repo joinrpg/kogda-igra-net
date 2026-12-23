@@ -1,0 +1,16 @@
+@* Адрес, как и в PHP, открывается и напрямую. Сюда же приходят все ненайденные адреса — см. Program.cs. *@
+@page "/404"
+
+<SitePage Title="404">
+    <div style="margin:1em">
+        <h1>Страница не найдена</h1>
+        <p>К сожалению, ссылка какая-то левая. Впрочем, у нас есть <a href="/">календарь игр</a>, пусть он вас утешит.</p>
+    </div>
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override void OnInitialized() => HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+}

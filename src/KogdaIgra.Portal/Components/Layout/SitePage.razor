@@ -1,0 +1,175 @@
+@* Страница сайта с шапкой и меню — TopMenu из appcode/top_menu.php. Параметры — его поля.
+   Это компонент, а не макет Blazor: макету страница не может передать заголовок, год и регион.
+   Страница ошибки его не использует: меню ходит в базу, которая могла и быть причиной ошибки. *@
+@using KogdaIgra.Domain.Calendar
+@using JoinRpg.Common.PrimitiveTypes
+@using KogdaIgra.Domain.Geography
+@using Microsoft.Extensions.Options
+@inject SiteMenuDataProvider MenuData
+@inject CalendarClock Clock
+@inject IOptions<SiteOptions> Options
+
+@{
+    // Blazor рендерит страницу и до завершения загрузки; в ответ попадает только последний вариант.
+    if (menu is null)
+    {
+        return;
+    }
+}
+
+<PageTitle>@SiteTitle: @pageName</PageTitle>
+
+@if (banner is not null)
+{
+    <div class="site_banner site_banner_@banner.Level">@foreach (var part in banner.Parts)
+    {
+        if (part.IsLink)
+        {
+            <a href="@part.Text">@part.Text</a>
+        }
+        else
+        {
+            @part.Text
+        }
+    }</div>
+}
+
+<div class="logo">
+    <a href="/"><img src="/img/kogda-igra.png" height="32" width="32" alt=""></a>
+    <span class="logo_text">@if (requestUri == "/")
+    {
+        @SiteTitle
+    }
+    else
+    {
+        <a href="/">@SiteTitle</a>
+    }: @pageName</span>
+    <form action="/search.php" method="post" id="search_form" style="clear:left; padding: 2px">
+        <input type="search" size="40" maxlength="100" value="@Search" name="search" /><input type="submit" value="Искать" />
+    </form>
+</div>
+
+@* Кнопки стоят вплотную, поэтому между их тегами нет пробелов: переносы — внутри тегов. *@
+<div class="menu_box">
+    <div class="menu_strip">
+        <MenuButton Href="@GetRegionLink(null)" Text="@AllRegionsName" IsCurrent="IsCalendar && Region is null" />
+        @foreach (var region in menu.Regions.Where(r => r.Id != HiddenRegion))
+        {
+            <MenuButton Href="@GetRegionLink(region)" Text="@region.Name" IsCurrent="IsCalendar && Region == region.Id" />
+        }
+    </div>
+    <div class="menu_strip">
+        @foreach (var (linkYear, text) in GetYearLinks(menu.Years))
+        {
+            <MenuButton Href="@($"{GetRegionPath(currentRegion)}{linkYear}")" Text="@text" IsCurrent="linkYear == Year" />
+        }
+    </div>
+    <div class="menu_strip">
+        <MenuButton Href="/about/" Text="О нас" IsCurrent="@(requestUri == "/about/")"
+        /><MenuButton Href="http://rpg.ru/" Text="Что такое ролевые игры? Новичку..."
+        /><div class="active" title="Справочник разработчика игр живого действия">
+            <a href="https://larp-handbook.ru">larp-handbook</a>
+        </div><div class="active">
+            <a href="https://joinrpg.ru">JoinRpg</a>
+            <a href="https://t.me/joinrpg"><img src="/img/telegram.png" alt="Телеграм JoinRpg"></a>
+            <a href="https://vk.ru/joinrpg"><img src="/img/vk.png" alt="ВКонтакте JoinRpg"></a>
+        </div>
+    </div>
+    @* Имя пользователя, «Выйти», «Панель управления» и просьба указать почту появятся вместе со входом (#89). *@
+    <div class="menu_strip">
+        <div class="active"><form action="@AddGameLink" method="get" style="display:inline"><input type="submit" value="Добавить&nbsp;игру..."></form></div><MenuButton Href="/login/joinrpg/" Text="Войти через JoinRPG" />
+    </div>
+</div>
+
+@if (ShowAddGameHint)
+{
+    <b>Нет нужной игры</b><text>? </text><a href="@AddGameLink">Добавьте</a><text> самостоятельно или напишите в </text><a href="https://t.me/kogda_igra_bot"><img src="/img/telegram.png" style="margin-bottom: -3px;" alt="">kogda_igra_bot</a><text> или на </text><EditorsEmail />
+}
+
+@ChildContent
+
+@code {
+    private const string SiteTitle = "КогдаИгра";
+    private const string AllRegionsName = "Все игры";
+    private const string AddGameLink = "/edit/game?id=";
+
+    /// <summary>Из меню регион убран прямо в коде PHP (<c>show_region_strip</c>), его страница при этом работает.</summary>
+    private const MacroRegion HiddenRegion = MacroRegion.Ukraine;
+
+    /// <summary>Сколько лет в каждую сторону от текущего показывать подряд.</summary>
+    private const int YearsAround = 2;
+
+    /// <summary>Название страницы (<c>pagename</c>).</summary>
+    [Parameter]
+    public string Title { get; set; } = "";
+
+    /// <summary>Год календаря; задан — страница сама является календарём (<c>calendar_mode</c>).</summary>
+    [Parameter]
+    public int? Year { get; set; }
+
+    /// <summary>Регион календаря, <see langword="null"/> — все.</summary>
+    [Parameter]
+    public MacroRegion? Region { get; set; }
+
+    /// <summary>Что искали (<c>search</c>).</summary>
+    [Parameter]
+    public string? Search { get; set; }
+
+    /// <summary>Показать «Нет нужной игры? Добавьте…» (<c>show_add_adv</c>).</summary>
+    [Parameter]
+    public bool ShowAddGameHint { get; set; } = true;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private SiteMenuData? menu;
+    private SiteBannerText? banner;
+    private MacroRegionInfo? currentRegion;
+    private string requestUri = "";
+    private string pageName = "";
+
+    private bool IsCalendar => Year is not null;
+
+    private int MenuYear => Year ?? Clock.CurrentYear;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        menu = await MenuData.Get(HttpContext.RequestAborted);
+        banner = SiteBannerText.Parse(Options.Value.Banner);
+        currentRegion = menu.Regions.FirstOrDefault(r => r.Id == Region);
+        requestUri = $"{HttpContext.Request.Path}{HttpContext.Request.QueryString}";
+        pageName = IsCalendar ? $"{currentRegion?.Name ?? AllRegionsName}\u00a0{Year}{Title}" : Title;
+    }
+
+    private static string GetRegionPath(MacroRegionInfo? region) => region is { Code: { Length: > 0 } code } ? $"/{code}/" : "/";
+
+    private string GetRegionLink(MacroRegionInfo? region)
+        => MenuYear == Clock.CurrentYear ? GetRegionPath(region) : $"{GetRegionPath(region)}{MenuYear}/";
+
+    /// <summary>Соседние годы подряд, а по краям «&lt;&lt;» и «&gt;&gt;» — ближайшие годы за их пределами (<c>write_years_list</c>).</summary>
+    private IEnumerable<(int Year, string Text)> GetYearLinks(IReadOnlyList<int> years)
+    {
+        var nearby = years.Where(y => Math.Abs(y - MenuYear) <= YearsAround).ToList();
+        var earlier = years.Where(y => y < MenuYear - YearsAround).ToList();
+        var later = years.Where(y => y > MenuYear + YearsAround).ToList();
+
+        if (earlier.Count > 0)
+        {
+            yield return (earlier.Max(), "<<");
+        }
+
+        foreach (var year in nearby)
+        {
+            yield return (year, $"{year}");
+        }
+
+        // Как в PHP: если рядом нет ни одного года, ссылки вперёд тоже нет.
+        if (nearby.Count > 0 && later.Count > 0)
+        {
+            yield return (later.Min(), ">>");
+        }
+    }
+}

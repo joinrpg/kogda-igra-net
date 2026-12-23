@@ -1,0 +1,20 @@
+@if (IsCurrent)
+{
+    <div class="passive">@Text</div>
+}
+else
+{
+    <div class="active"><a href="@Href">@Text</a></div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    /// <summary>Кнопка открытой страницы — просто текст.</summary>
+    [Parameter]
+    public bool IsCurrent { get; set; }
+}

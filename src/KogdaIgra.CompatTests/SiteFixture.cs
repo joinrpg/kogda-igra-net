@@ -14,6 +14,9 @@ public sealed class SiteFixture : IAsyncInitializer, IAsyncDisposable
     /// <summary>Секрет клиента — проверяется тестами в журнале запросов.</summary>
     public const string OAuthClientSecret = "compat-test-secret";
 
+    /// <summary>Объявление над меню (<c>SITE_BANNER</c>), с которым поднимается сайт: уровень, разметка и адрес.</summary>
+    public const string BannerText = "INFO: Проверка <баннера>: https://example.com/news?a=1&b=2 и дальше";
+
     /// <summary>
     /// Переменная окружения, по которой узнаём CI. GitHub Actions ставит <c>CI=true</c>.
     /// </summary>

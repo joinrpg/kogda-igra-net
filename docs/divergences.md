@@ -34,6 +34,19 @@
 |---|---|---|---|
 | `/edit/users/?id=…`, `/help-needed/email/?id=…` | правило `.htaccess` без флага `[QSA]` совпадает с пустым id и затирает строку запроса; `/edit/users/` при этом отдаёт текст ошибки Postgres с HTTP 200 | id из строки запроса принимается | `UserAdminTests.QueryStringFormLeaksDatabaseError`, `PhotoAndHelpTests.HelpNeededFormIgnoresQueryStringId` |
 | `/novice/spb/` | памятка новичку | не портируется, адрес отдаёт 404; судьба страницы — [#117](https://github.com/joinrpg/kogda-igra/issues/117) | `ServicePagesTests.NoviceGuideIsPublic` |
+| `/about`, `/404` и другие страницы без `/` на конце | Apache отвечает 301 на адрес с `/` | страница открывается сразу | нет |
+| `/game/thanks/`, `/edit/already/` (с `/` на конце) | пустая страница: текст ищется по точному адресу | тот же текст, что и без `/` | нет |
+| Старые домены (`www.`, `kogda-igra.spb.ru`, `kogda-igra.msk.ru`) | 301 на `http://kogda-igra.ru/…` | 301 на `https://`; http-запрос до этого получает общий редирект на https того же домена, поэтому старым доменам нужен сертификат | `LegacyUrlTests` схему не закрепляет |
+| POST на обычную страницу | метод не проверяется, страница открывается | 400; формы получают свои POST-обработчики вместе с разделами (`/search.php` — [#86](https://github.com/joinrpg/kogda-igra-net/issues/86)) | нет |
+| `/robots.txt` | свой файл с `Sitemap` и `Host` | отдаёт `JoinRpg.Common.WebInfrastructure`: `Disallow: /find/` сохранён, `Sitemap` и `Host` он не умеет. Сам `/sitemap.txt` на месте, но в нём только 2008–2010 годы | нет |
+
+## Макет
+
+| Где | PHP | Порт | Тесты |
+|---|---|---|---|
+| Годы в меню | из `ki_years_cache` | из дат игр, с кешем в памяти на 5 минут ([вопрос 41](domain-model-questions.md)) | нет |
+| Яндекс.Метрика | номер счётчика в коде, стоит везде | включается настройкой `Site:YandexMetrikaId`, по умолчанию выключена | нет |
+| Скрипт VK `openapi.js` | на каждой странице | нужен только виджетам страницы игры, подключается там ([#85](https://github.com/joinrpg/kogda-igra-net/issues/85)) | нет |
 
 ## Безопасность
 
