@@ -17,6 +17,9 @@ updates:
       testcontainers:
         patterns:
           - "Testcontainers.*"
+      joinrpg-common:
+        patterns:
+          - "JoinRpg.Common.*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
