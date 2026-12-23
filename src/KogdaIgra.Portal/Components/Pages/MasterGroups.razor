@@ -1,0 +1,32 @@
+@* Список мастерских групп — data/mg/index.php. *@
+@page "/data/mg"
+@page "/data/mg/index.php"
+@using KogdaIgra.Domain.Repositories
+@inject IGameRepository GameRepository
+
+@{
+    if (masterGroups is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Список МГ">
+    <h1>Список МГ</h1>
+    <ul>
+        @foreach (var name in masterGroups)
+        {
+            <li><a href="@($"{SearchEndpoints.ShortAddress}/{Uri.EscapeDataString(name)}")">@name</a></li>
+        }
+    </ul>
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<string>? masterGroups;
+
+    protected override async Task OnInitializedAsync()
+        => masterGroups = await GameRepository.GetMasterGroups(HttpContext.RequestAborted);
+}

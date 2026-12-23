@@ -1,0 +1,59 @@
+@* Статистика по годам — stat/index.php. *@
+@page "/stat"
+@page "/stat/index.php"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Repositories
+@inject IGameRepository GameRepository
+
+@{
+    if (years is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Статистика">
+    <h1>Статистика</h1>
+    <p>Статистика является предварительной, нечеткой и неофициальной.</p>
+    <table cellpadding="2" cellspacing="0">
+        <tr>
+            <th rowspan="2">Год</th>
+            <th colspan="3">Мероприятия</th>
+            <th colspan="3">Игры</th>
+        </tr>
+        <tr>
+            <th>Всего</th>
+            <th>Успешных</th>
+            <th>% Отмен и переносов</th>
+            <th>Всего</th>
+            <th>Успешных</th>
+            <th>% Отмен и переносов</th>
+        </tr>
+        @foreach (var year in years)
+        {
+            <tr>
+                <td>@year.Year</td>
+                <td>@year.TotalCount</td>
+                <td>@year.NotCancelledCount</td>
+                <td>@GetFailPercent(year.TotalCount, year.NotCancelledCount)</td>
+                <td>@year.RealGamesCount</td>
+                <td>@year.RealGamesNotCancelledCount</td>
+                <td>@GetFailPercent(year.RealGamesCount, year.RealGamesNotCancelledCount)</td>
+            </tr>
+        }
+    </table>
+    <p>Под успешными мероприятиями подразумеваются те, которые либо уже прошли, либо пока что планируются к проведению (статус ОК).</p>
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<YearStatistics>? years;
+
+    protected override async Task OnInitializedAsync()
+        => years = await GameRepository.GetYearStatistics(HttpContext.RequestAborted);
+
+    /// <summary>Дробная часть отбрасывается, как в PHP. Год из одних конвентов даёт ноль игр.</summary>
+    private static int GetFailPercent(int total, int good) => total == 0 ? 0 : (total - good) * 100 / total;
+}

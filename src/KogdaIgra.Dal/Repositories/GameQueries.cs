@@ -48,6 +48,8 @@ internal static class GameConditions
 
     public static readonly short[] FutureOnlyStatuses = StatusesWhere(s => s.IsFutureOnly);
 
+    public static readonly short[] GoodStatuses = StatusesWhere(s => s.IsGood);
+
     private static short[] StatusesWhere(Func<GameStatus, bool> predicate)
         => [.. Enum.GetValues<GameStatus>().Where(predicate).Select(s => (short)s)];
 

@@ -67,6 +67,7 @@ app.MapRazorComponents<App>();
 app.MapLegacyUrls();
 app.MapSearch();
 app.MapApi();
+app.MapExcelExport();
 app.MapJoinHealthChecks();
 
 // Без этого POST на неизвестный адрес получает 405, а не 404.

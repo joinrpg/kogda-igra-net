@@ -24,6 +24,7 @@
 | `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
 | `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`) | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
 | `/help-needed/` | обрывается на fatal error (не подключён `logic.php`) | страница целиком | [#82](https://github.com/joinrpg/kogda-igra/issues/82) | `PhotoAndHelpTests.HelpNeededPageIsTruncatedByFatalError` |
+| Ссылки в «Списке МГ» (`/data/mg/`) | пробел в адресе записан как `+`, поиск ищет сам плюс и ничего не находит | ссылка находит игры группы | нет | `PublicListingTests.MasterGroupLinkWithSpaceFindsNothing` |
 | Удаление фото (`delete_photo`) | `DELETE ki_photo FROM ki_photo` — синтаксис MySQL, транзакция откатывается, фото остаётся; в журнал (если бы дошло) — тип 15 «Добавлен» | фото удаляется, в журнал — 17 «Удален фотоотчет» | [#153](https://github.com/joinrpg/kogda-igra/issues/153) | нет |
 | «Стереть запросы от IP» (`remove_by_ip`, `/lenta/ip/`) | `UPDATE … INNER JOIN` — синтаксис MySQL, падает | кнопки и операции нет | [#155](https://github.com/joinrpg/kogda-igra/issues/155) | нет |
 | Заявки allrpg.info (`/edit/zayavka/allrpg/`, «Заявиться» и iframe на странице игры) | синхронизация мертва с 2022 года, кнопка не показывается ни у одной игры | страницы, кнопки и `ki_zayavka_allrpg` нет | [#162](https://github.com/joinrpg/kogda-igra/issues/162) | `PhotoAndHelpTests.AllrpgSubmissionQueueRequiresModerator` |
@@ -39,7 +40,7 @@
 | Старые домены (`www.`, `kogda-igra.spb.ru`, `kogda-igra.msk.ru`) | 301 на `http://kogda-igra.ru/…` | 301 на `https://`; http-запрос до этого получает общий редирект на https того же домена, поэтому старым доменам нужен сертификат | `LegacyUrlTests` схему не закрепляет |
 | POST на обычную страницу | метод не проверяется, страница открывается | 400; формы получают свои POST-обработчики вместе с разделами | нет |
 | Регистр букв в адресах календаря | `/MSK/` — 404, `/best/MSK/` и `?region_name=MSK` — все регионы | регистр не важен | нет |
-| `/?region=1` (псевдорегион «Все игры») | пустой календарь: игр с таким регионом нет | все регионы, как и у любого незнакомого номера | нет |
+| `?region=1` (псевдорегион «Все игры») в календаре и в `/data/export/excel/` | пустая таблица: игр с таким регионом нет | все регионы, как и у любого незнакомого номера | нет |
 | `/robots.txt` | свой файл с `Sitemap` и `Host` | отдаёт `JoinRpg.Common.WebInfrastructure`: `Disallow: /find/` сохранён, `Sitemap` и `Host` он не умеет. Сам `/sitemap.txt` на месте, но в нём только 2008–2010 годы | нет |
 
 ## Макет
@@ -59,6 +60,10 @@
 | Контакт в Telegram на `/best/…` | не показан: `BestCalendar` — старая копия `Calendar::write_entry` | показан, таблица одна на весь сайт | нет |
 | Подсказка у значка сайта | адрес, как его ввёл редактор (`www.example.com`) | готовая ссылка, с `http://` | нет |
 | «Самая популярная игра» | может назвать и скрытую редактором игру | скрытая пропускается | нет |
+| «Список МГ» | есть группы игр, скрытых редактором, и пустая строка | ни того, ни другого | нет |
+| `/data/export/excel/`: столбцы | девять столбцов данных под восемью заголовками: у почты заголовка нет, и «Мастерская группа» стоит над почтой; у редактора в конце ещё один пустой заголовок | заголовок «Email» на месте | нет |
+| `/data/export/excel/` без года | пустая таблица `Все игры 0.xls` | текущий год, как на главной; год не числом — 404 | нет |
+| `/stat/`: годы | из `ki_years_cache`; год, где есть только конвенты, роняет страницу делением на ноль | из дат игр; процент отмен в таком году — 0 | нет |
 | Оглавление месяцев | месяц, где все игры скрыты редактором, — ссылка в никуда | такого месяца в оглавлении нет | нет |
 
 ## Страница игры

@@ -1,0 +1,43 @@
+@* Календарь для Excel — Calendar с export_mode: таблица без страницы, ссылок и значков. *@
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Games
+@using KogdaIgra.Domain.Users
+@inject CalendarClock Clock
+
+<table id="calendar">
+    <tr>
+        <th class="status-column">Статус</th>
+        <th class="name-column">Название</th>
+        <th class="region-column">Регион</th>
+        <th class="date-column">Сроки</th>
+        <th class="type-column">Тип игры</th>
+        <th class="polygon-column">Полигон</th>
+        <th class="players-column" title="Количество игроков">Иг-ов</th>
+        <th class="email-column">Email</th>
+        <th class="mg-column">Мастерская группа</th>
+    </tr>
+    @foreach (var game in Games.Where(g => Viewer.CanSee(g.Visibility)))
+    {
+        var status = game.GetDisplayedStatus(Clock.Today);
+        <tr class="@(game.Status.IsCancelled ? "cancel_game" : null)" style="@(game.Visibility == GameVisibility.EditorsOnly ? "background-color: #C0C0C0" : null)">
+            <td class="@CalendarText.GetStyle(status)">@status.DisplayName</td>
+            <td class="game_name">@game.Name.Value</td>
+            <td title="@game.References.Region.Name" class="game_region">@game.References.Region.ShortName</td>
+            <td class="game_date">@(game.Date is { } date ? CalendarText.FormatDates(date, showYear: true) : null)</td>
+            <td class="game_type">@game.References.Type.Name</td>
+            <td class="game_polygon">@game.References.Polygon.Name</td>
+            <td class="game_players_count">@(game.PlayersCount is > 0 ? game.PlayersCount : null)</td>
+            <td class="game_email">@Viewer.VisibleEmail(game)?.Value</td>
+            <td class="game_mg">@game.MasterGroup</td>
+        </tr>
+    }
+</table>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GameRow> Games { get; set; } = [];
+
+    /// <summary>Кто выгружает: редактор получает и скрытые игры, и скрытую почту.</summary>
+    [Parameter, EditorRequired]
+    public Viewer Viewer { get; set; } = Viewer.Guest;
+}

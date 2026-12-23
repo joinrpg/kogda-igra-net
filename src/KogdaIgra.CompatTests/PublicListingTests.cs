@@ -5,7 +5,6 @@ namespace KogdaIgra.CompatTests;
 /// Обе страницы открыты всем и в меню не значатся — на них выходят по прямым ссылкам.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(88)]
 public class PublicListingTests(SiteFixture site)
 {
     private async Task<string> GetAsync(string url)
@@ -60,8 +59,31 @@ public class PublicListingTests(SiteFixture site)
         await Assert.That(document.Title).IsEqualTo("КогдаИгра: Список МГ");
 
         // Каждая мастерская группа — ссылка на поиск по её названию.
-        await Assert.That(document.Body!.TextContent).Contains("МГ Тестовая");
-        await Assert.That(body).Contains($"/find/{Uri.EscapeDataString("МГ Тестовая").Replace("%20", "+")}");
+        var link = document.QuerySelectorAll("li a").Single(a => a.TextContent == "МГ Тестовая");
+        var href = link.GetAttribute("href")!;
+        await Assert.That(href).StartsWith("/find/");
+
+        // На PHP ссылка с пробелом не находит ничего, см. MasterGroupLinkWithSpaceFindsNothing.
+        if (CurrentTarget.Value == CompatTarget.DotNet)
+        {
+            var found = SiteResponse.Parse(await GetAsync(href)).Body!.TextContent;
+            await Assert.That(found).Contains(TestData.ActiveGameName);
+        }
+    }
+
+    [Test]
+    [PhpOnly("ссылка находит игры группы", "docs/divergences.md, «Поломки PHP: порт работает, а не падает»")]
+    public async Task MasterGroupLinkWithSpaceFindsNothing()
+    {
+        site.SkipIfUnavailable();
+
+        // urlencode() превращает пробел в «+», а в пути адреса плюс — обычный символ, и поиск ищет «МГ+Тестовая».
+        var body = await GetAsync("/data/mg/");
+        var href = $"/find/{Uri.EscapeDataString("МГ Тестовая").Replace("%20", "+")}";
+        await Assert.That(body).Contains(href);
+
+        var found = SiteResponse.Parse(await GetAsync(href)).Body!.TextContent;
+        await Assert.That(found).DoesNotContain(TestData.ActiveGameName);
     }
 
     [Test]
