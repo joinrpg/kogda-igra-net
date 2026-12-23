@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Доменная модель. Зависит только от JoinRpg.Common.PrimitiveTypes (ADR 0003, раздел 1):
+    ни ASP.NET, ни EF Core, ни Npgsql здесь быть не должно.
+  -->
+  <ItemGroup>
+    <PackageReference Include="JoinRpg.Common.PrimitiveTypes" />
+    <PackageReference Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
