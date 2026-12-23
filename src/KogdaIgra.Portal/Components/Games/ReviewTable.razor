@@ -1,0 +1,23 @@
+@* Рецензии на странице игры — класс Review из appcode/review.php. *@
+@using KogdaIgra.Domain.Calendar
+
+@if (Reviews.Count > 0)
+{
+    <h3 id="review">Рецензии</h3>
+    <table>
+        <tr><th>Автор</th><th>Ссылка</th></tr>
+        @foreach (var review in Reviews)
+        {
+            var href = review.Review.Location.Href;
+            <tr>
+                <td><ContentAuthorName Author="review.Author" /></td>
+                <td><ExternalLink Href="@href" Text="@href" /></td>
+            </tr>
+        }
+    </table>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ReviewView> Reviews { get; set; } = [];
+}

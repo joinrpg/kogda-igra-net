@@ -1,0 +1,17 @@
+@* Ссылка из базы. Адреса вводили люди, поэтому всё, что не http(s) (например, javascript:), — просто текст. *@
+@if (ExternalAddress.IsWeb(Href))
+{
+    <a href="@Href">@Text</a>
+}
+else
+{
+    @Text
+}
+
+@code {
+    [Parameter]
+    public string? Href { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+}

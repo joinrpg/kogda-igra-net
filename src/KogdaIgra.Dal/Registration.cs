@@ -36,6 +36,8 @@ public static class Registration
 
         services.AddTransient<IGameRepository, GameRepository>();
         services.AddTransient<IGeographyRepository, GeographyRepository>();
+        services.AddTransient<IReviewRepository, ReviewRepository>();
+        services.AddTransient<IPhotoRepository, PhotoRepository>();
         return services;
     }
 

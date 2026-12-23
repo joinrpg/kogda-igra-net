@@ -4,10 +4,8 @@ using KogdaIgra.Domain.Calendar;
 using KogdaIgra.Domain.Games;
 using KogdaIgra.Domain.Geography;
 using KogdaIgra.Domain.Journal;
-using KogdaIgra.Domain.Media;
 using KogdaIgra.Domain.Problems;
 using KogdaIgra.Domain.Repositories;
-using KogdaIgra.Domain.Reviews;
 using static KogdaIgra.Dal.Repositories.GameConditions;
 
 namespace KogdaIgra.Dal.Repositories;
@@ -56,27 +54,16 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
                     return new GameLookup<GameCard>.NotFound();
                 }
 
-                var reviews = await context.Reviews.AsNoTracking()
-                    .Where(r => r.GameId == id)
-                    .OrderBy(r => r.ReviewId)
-                    .Select(r => new AuthoredReview { Review = r, Username = r.Author != null ? r.Author.Username : null })
-                    .ToListAsync(ct);
-
-                var photos = await context.Photos.AsNoTracking()
-                    .Where(p => p.GameId == id)
-                    .OrderBy(p => p.PhotoId)
-                    .Select(p => new AuthoredPhoto { Photo = p, Username = p.Author != null ? p.Author.Username : null })
-                    .ToListAsync(ct);
-
-                var reviewViews = reviews.Select(ToReviewView).ToList();
+                var reviews = await context.LoadReviews(r => r.GameId == id, ct);
+                var photos = await context.LoadPhotos(p => p.GameId == id, ct);
                 var intersections = await List(context, book, new GameListQuery.IntersectingWith(id), ct);
 
                 return new GameLookup<GameCard>.Found(new GameCard(
                     game,
                     references,
-                    reviewViews.FirstOrDefault(),
-                    reviewViews,
-                    [.. photos.Select(ToPhotoView)],
+                    reviews.FirstOrDefault(),
+                    reviews,
+                    photos,
                     intersections,
                     []));
             default:
@@ -476,7 +463,7 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
             description.PlayersCount,
             description.Social,
             references,
-            source.FirstReview is { } review ? ToReviewView(review) : null,
+            source.FirstReview is { } review ? ContentQueries.ToReviewView(review) : null,
             LegacyMapping.ToCount(game.ReviewCount),
             LegacyMapping.ToCount(game.PhotoCount),
             LegacyMapping.ToCount(game.VkLikes));
@@ -484,33 +471,4 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
 
     private static Region? TryGetRegion(long? subRegionId)
         => subRegionId is { } id && id is >= int.MinValue and <= int.MaxValue ? RegionMapping.ToRegion((int)id) : null;
-
-    private static ReviewView ToReviewView(AuthoredReview source)
-    {
-        var review = source.Review;
-        var author = LegacyMapping.ToAuthor(review.AuthorId, review.AuthorName, source.Username);
-        return new ReviewView(
-            new Review(
-                review.ReviewId,
-                review.GameId!,
-                author.Author,
-                ReviewLocation.FromLegacy(review.TopicId is { } topic ? checked((int)topic) : null, review.ReviewUri),
-                review.ShowReviewFlag is > 0),
-            author);
-    }
-
-    private static PhotoView ToPhotoView(AuthoredPhoto source)
-    {
-        var photo = source.Photo;
-        var author = LegacyMapping.ToAuthor(photo.AuthorId, photo.PhotoAuthor, source.Username);
-        return new PhotoView(
-            new Photo(
-                photo.PhotoId,
-                photo.GameId!,
-                author.Author,
-                MediaLink.Parse(photo.PhotoUri),
-                LegacyMapping.EmptyToNull(photo.PhotoComment),
-                photo.PhotoGoodFlag is > 0),
-            author);
-    }
 }

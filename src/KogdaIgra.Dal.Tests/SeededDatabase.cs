@@ -161,6 +161,10 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
 
     internal GeographyRepository Geography => new(new Factory(this));
 
+    internal ReviewRepository Reviews => new(new Factory(this));
+
+    internal PhotoRepository Photos => new(new Factory(this));
+
     public async ValueTask DisposeAsync()
     {
         if (database is not null)

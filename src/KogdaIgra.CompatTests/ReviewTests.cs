@@ -7,7 +7,6 @@ namespace KogdaIgra.CompatTests;
 /// (<c>appcode/review.php</c>).
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(85)]
 public class ReviewTests(SiteFixture site)
 {
     private async Task<string> GetGamePageAsync()

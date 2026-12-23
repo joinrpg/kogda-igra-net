@@ -1,0 +1,32 @@
+@* Игры с фото и видео — photo/index.php. Номер в адресе PHP принимает, но не использует. *@
+@page "/photo"
+@page "/photo/{Id:int:min(0)}"
+@page "/photo/index.php"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Components.Calendar
+@inject IGameRepository GameRepository
+
+@{
+    if (games is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Фото/видео" BrowserTitle="Игры с фото/видео">
+    <GameGrid Games="games" />
+</SitePage>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<GameRow>? games;
+
+    protected override async Task OnInitializedAsync()
+        => games = await GameRepository.List(new GameListQuery.WithPhotos(), HttpContext.RequestAborted);
+}

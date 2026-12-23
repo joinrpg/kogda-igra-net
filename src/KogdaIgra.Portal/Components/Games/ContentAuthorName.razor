@@ -1,0 +1,15 @@
+@* get_review_author и get_photo_author: автор с учёткой — ссылка на профиль, иначе просто имя. *@
+@using KogdaIgra.Domain.Authors
+@if (Author.UserId is not null)
+{
+    <UserLink Username="@Author.DisplayName" />
+}
+else
+{
+    @Author.DisplayName
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ResolvedAuthor Author { get; set; } = null!;
+}

@@ -1,0 +1,28 @@
+@* Игры с рецензиями — reviews/index.php. *@
+@page "/reviews"
+@page "/reviews/index.php"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Components.Calendar
+@inject IGameRepository GameRepository
+
+@{
+    if (games is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Рецензии" BrowserTitle="Игры с рецензиями">
+    <GameGrid Games="games" />
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<GameRow>? games;
+
+    protected override async Task OnInitializedAsync()
+        => games = await GameRepository.List(new GameListQuery.WithReviews(), HttpContext.RequestAborted);
+}

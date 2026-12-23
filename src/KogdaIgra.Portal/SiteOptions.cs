@@ -17,5 +17,8 @@ public sealed class SiteOptions
     /// <summary>Счётчик Яндекс.Метрики. Не задан — счётчика на страницах нет.</summary>
     public int? YandexMetrikaId { get; set; }
 
+    /// <summary>Приложение ВКонтакте для кнопки «Нравится» на странице игры. Не задано — кнопки нет.</summary>
+    public int? VkAppId { get; set; }
+
     public string GetEditorsEmail() => string.IsNullOrWhiteSpace(EditorsEmail) ? $"rpg@{Host}" : EditorsEmail;
 }

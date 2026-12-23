@@ -19,7 +19,7 @@
 | Где | PHP | Порт | Issue | Тесты |
 |---|---|---|---|---|
 | `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | рабочая интеграция | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint`, `AllrpgApiTests` (кроме `ExistingLinksStillWorkForOtherEndpoints`) |
-| `/photo/preview/<id>` | 404, обработчика нет | отдаёт превью | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
+| Фото на странице игры | картинка — `/photo/preview/<id>`, адрес отвечает 404: обработчика нет | картинка берётся прямо по ссылке на фото, `/photo/preview/` нет. Если по ссылке альбом, картинки не будет | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
 | `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests.AnyUsefulParameterCausesServerError` |
 | `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
 | `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`) | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
@@ -48,7 +48,7 @@
 |---|---|---|---|
 | Годы в меню и в `/archive/` | из `ki_years_cache` | из дат игр, с кешем в памяти на 5 минут ([вопрос 41](domain-model-questions.md)) | нет |
 | Яндекс.Метрика | номер счётчика в коде, стоит везде | включается настройкой `Site:YandexMetrikaId`, по умолчанию выключена | нет |
-| Скрипт VK `openapi.js` | на каждой странице | нужен только виджетам страницы игры, подключается там ([#85](https://github.com/joinrpg/kogda-igra-net/issues/85)) | нет |
+| Скрипт VK `openapi.js` | на каждой странице | нужен только виджетам страницы игры, подключается там, и только с настройкой `Site:VkAppId` | нет |
 
 ## Таблица игр
 
@@ -59,6 +59,15 @@
 | Подсказка у значка сайта | адрес, как его ввёл редактор (`www.example.com`) | готовая ссылка, с `http://` | нет |
 | «Самая популярная игра» | может назвать и скрытую редактором игру | скрытая пропускается | нет |
 | Оглавление месяцев | месяц, где все игры скрыты редактором, — ссылка в никуда | такого месяца в оглавлении нет | нет |
+
+## Страница игры
+
+| Где | PHP | Порт | Тесты |
+|---|---|---|---|
+| Кнопка «Нравится» ВКонтакте | после нажатия обновляет `vk_likes` в базе | счётчик в базе не обновляет: запись — во второй фазе ([#95](https://github.com/joinrpg/kogda-igra-net/issues/95)) | нет |
+| Виджет группы ВКонтакте | не показывается: `groups.getById` без токена отвечает «Access denied» | виджета нет, на группу ведёт значок у названия | нет |
+| Адреса плееров YouTube и Vimeo | `http://` — на https-странице браузер их не открывает | `https://` | `PhotoAndHelpTests.YouTubeLinkIsRenderedAsVideoNotPhoto` схему не закрепляет |
+| Ссылка рецензии или фото не на `http(s)` | выводится как есть, в том числе `javascript:` | просто текст | нет |
 
 ## Безопасность
 

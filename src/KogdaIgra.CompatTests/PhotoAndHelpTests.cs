@@ -5,7 +5,6 @@ namespace KogdaIgra.CompatTests;
 /// с allrpg.info — то, что оставалось непокрытым последним.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(85)]
 public class PhotoAndHelpTests(SiteFixture site)
 {
     [Test]
@@ -29,7 +28,7 @@ public class PhotoAndHelpTests(SiteFixture site)
     }
 
     [Test]
-    [PhpOnly("превью отдаётся", "joinrpg/kogda-igra#75")]
+    [PhpOnly("картинка берётся прямо по ссылке на фото", "joinrpg/kogda-igra#75")]
     public async Task GamePageEmbedsPhotoWithBrokenPreviewLink()
     {
         site.SkipIfUnavailable();
@@ -57,9 +56,43 @@ public class PhotoAndHelpTests(SiteFixture site)
         using var client = site.CreateClient();
         var body = await client.GetStringAsync($"/game/{TestData.Games.WithReviews}/");
 
-        // Тип определяется по подстроке в адресе (media.php): youtube.com даёт iframe,
-        // и схема в нём — http, хотя сам сайт работает по https.
-        await Assert.That(body).Contains("http://www.youtube.com/embed/TESTVIDEO");
+        // Тип определяется по подстроке в адресе (media.php): youtube.com даёт iframe.
+        // Схема не закреплена: в PHP она http, и на https-странице браузер такой iframe не показывает.
+        await Assert.That(body).Contains("://www.youtube.com/embed/TESTVIDEO");
+    }
+
+    [Test]
+    public async Task GamePageGroupsMediaByAuthorWithModeratorChoiceFirst()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        var document = SiteResponse.Parse(await client.GetStringAsync($"/game/{TestData.Games.WithReviews}/"));
+
+        var blocks = document.QuerySelectorAll(".photo_table")
+            .Select(block => string.Join(' ', block.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+
+        await Assert.That(string.Join("|", blocks)).IsEqualTo(string.Join(
+            "|",
+            $"Фото от {TestData.PhotoAuthorName} (Выбор модератора) Снято на закате",
+            "Видео от Видеограф Тестовый",
+            $"Фото от {TestData.ModeratorUserName}"));
+
+        // Автор-пользователь — ссылка на профиль, автор текстом — просто текст.
+        await Assert.That(document.QuerySelectorAll(".photo_table a[href^='/user/']").Single().GetAttribute("href"))
+            .IsEqualTo($"/user/{TestData.ModeratorUserName}");
+    }
+
+    [Test]
+    public async Task PhotoAddressWithIdShowsTheSameList()
+    {
+        site.SkipIfUnavailable();
+
+        // Правило /photo/<id>/ в .htaccess есть, но сам photo/index.php параметр не читает.
+        using var client = site.CreateClient();
+        var document = SiteResponse.Parse(await client.GetStringAsync("/photo/9601/"));
+
+        await Assert.That(document.Title).IsEqualTo("Игры с фото/видео");
     }
 
     [Test]
