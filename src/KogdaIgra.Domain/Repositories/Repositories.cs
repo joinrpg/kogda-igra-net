@@ -71,6 +71,10 @@ public interface IGeographyRepository
 
     Task<IReadOnlyList<RegionInfo>> GetRegions(CancellationToken ct);
 
+    /// <summary>
+    /// Все полигоны по названию. «Неизвестен» (<see cref="Polygon.UnknownId"/>) есть всегда: если его строки в БД нет,
+    /// это заглушка <see cref="Polygon.Unknown"/> — её нельзя переименовать или удалить, записи за ней нет.
+    /// </summary>
     Task<IReadOnlyList<Polygon>> GetPolygons(CancellationToken ct);
 
     Task<IReadOnlyList<GameType>> GetGameTypes(CancellationToken ct);

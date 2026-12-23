@@ -69,7 +69,7 @@ public class CalendarRulesTests
         var game = TestGames.Create() with { Schedule = GameSchedule.Single(december).Postpone(january) };
         var references = new GameReferences(
             new GameType(new GameTypeIdentification(1), "Ролевая игра", ShowInAllRegions: false, IsRealGame: true),
-            new Polygon(new PolygonIdentification(0), "Неизвестен", Region.Moskva, PolygonKind.Meta),
+            Polygon.Unknown,
             new RegionInfo(Region.Moskva, "Москва", "Мск"),
             new MacroRegionInfo(MacroRegion.MoscowAndCenter, "Москва и Центр", "msk", IsExperimental: false));
 

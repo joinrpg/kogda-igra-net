@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Интеграционные тесты хранилища: репозитории против настоящего Postgres со схемой из образа PHP-версии
+    и тем же засевом, что у compat-тестов. Это исключение из правила «тест против PHP» (AGENTS.md):
+    поведение сайта целиком по-прежнему закрепляют compat-тесты, здесь — перенос SQL-запросов оригинала.
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Dal\KogdaIgra.Dal.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Харнесс БД общий с compat-тестами: схема из образа сайта и засев db/testdata -->
+    <Compile Include="..\KogdaIgra.CompatTests\DatabaseSchema.cs" Link="Harness\DatabaseSchema.cs" />
+    <Compile Include="..\KogdaIgra.CompatTests\TestData.cs" Link="Harness\TestData.cs" />
+    <Compile Include="..\KogdaIgra.CompatTests\RepositoryLayout.cs" Link="Harness\RepositoryLayout.cs" />
+  </ItemGroup>
+</Project>
