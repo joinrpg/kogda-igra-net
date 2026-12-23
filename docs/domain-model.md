@@ -192,7 +192,7 @@ sequenceDiagram
 ```mermaid
 erDiagram
     MacroRegionInfo ||--o{ RegionInfo : "RegionMapping.ToMacroRegion"
-    RegionInfo ||--o{ Polygon : "Region"
+    RegionInfo |o--o{ Polygon : "Region?"
     RegionInfo ||--o{ Game : "Description.Region"
     Polygon ||--o{ Game : "Description.PolygonId"
     GameType ||--o{ Game : "Description.TypeId"
@@ -290,7 +290,7 @@ classDiagram
 | `ki_status` | `GameStatus` + `GameStatusRules` (код, а не данные) |
 | `ki_game_types` | `GameType` (данные) |
 | `ki_regions`, `ki_sub_regions` | `MacroRegionInfo`, `RegionInfo`; id — `MacroRegion`, `Region` из пакета. Псевдорегион «Все игры» (`region_id = 1`) и `ki_sub_regions.region_id` (берётся из `RegionMapping`) не читаются |
-| `ki_polygons` | `Polygon` (`deleted_flag` не переносится — в проде всегда 0) |
+| `ki_polygons` | `Polygon` (`deleted_flag` не переносится — в проде всегда 0; `sub_region_id` 0/`NULL` — `Region = null`; 0 «Неизвестен» — `Polygon.UnknownId`, есть всегда, см. [dal.md](dal.md)) |
 | `ki_review` | `Review`, `ReviewLocation`, `ContentAuthor` |
 | `ki_photo` | `Photo`, `MediaLink`, `ContentAuthor` |
 | `users`, `user_privs`, `privs` | `SiteUser`, `Privilege` (`users.editor_flag` не переносится — в проде всегда 0) |

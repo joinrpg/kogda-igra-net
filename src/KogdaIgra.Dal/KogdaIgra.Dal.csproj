@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Хранилище (ADR 0003, раздел 1): EF Core + Npgsql поверх легаси-схемы ki_*. Сущности в Entities/
+    повторяют таблицы буквально, репозитории переводят их в доменные типы. Общая инфраструктура —
+    JoinRpg.Common.EntityFrameworkCore, как в bastilia-rating.
+  -->
+  <ItemGroup>
+    <PackageReference Include="JoinRpg.Common.EntityFrameworkCore" />
+    <!-- ADR 0003: PrimitiveTypes объявляется явно, а не приезжает транзитивно -->
+    <PackageReference Include="JoinRpg.Common.PrimitiveTypes" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Domain\KogdaIgra.Domain.csproj" />
+  </ItemGroup>
+</Project>

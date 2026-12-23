@@ -6,6 +6,8 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="AngleSharp" Version="1.11.3" />
+        <!-- Версии JoinRpg.Common.* одинаковые (группа joinrpg-common в dependabot): EntityFrameworkCore тянет PrimitiveTypes своей версии -->
+        <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="2026.9.919" />
         <!-- Версии PrimitiveTypes и его генератора должны совпадать -->
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="2026.9.919" />
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.919" />
