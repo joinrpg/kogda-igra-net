@@ -1,17 +1,17 @@
 namespace KogdaIgra.CompatTests;
 
 /// <summary>
-/// Проверка самого харнесса, а не сайта: поднимается ли PHP-оригинал как чёрный ящик
+/// Проверка самого харнесса, а не сайта: поднимается ли выбранная цель
 /// и отдаёт ли осмысленную главную страницу. Настоящие compat-тесты по разделам
 /// сайта строятся поверх этого.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class SmokeTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+public class SmokeTests(SiteFixture site)
 {
     [Test]
     public async Task HomePageIsRenderedFromDatabase()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync("/");
@@ -26,9 +26,10 @@ public class SmokeTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(84)]
     public async Task HomePageRendersCalendarTable()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync("/");

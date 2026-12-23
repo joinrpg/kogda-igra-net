@@ -15,8 +15,8 @@ env:
   PORTAL_PROJECT: ./src/KogdaIgra.Portal/KogdaIgra.Portal.csproj
 
 jobs:
-  build:
-    name: Build
+  tests:
+    name: Tests (PHP)  # формат, сборка и все тесты; compat-тесты — против PHP-версии
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -24,14 +24,6 @@ jobs:
     steps:
     - name: Checkout Repo
       uses: actions/checkout@v7
-      with:
-        fetch-depth: 0  # версия считается по истории git
-
-    - name: Calculate version  # заполняет env.CALCULATED_VERSION
-      uses: joinrpg/deploy-actions/calculate-version@v1
-      with:
-        ref-name: ${{ github.ref_name }}
-        ref-type: ${{ github.ref_type }}
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -65,6 +57,66 @@ jobs:
         name: test-results
         path: TestResults
 
+  compat-dotnet:
+    name: Compat tests (.NET)  # те же compat-тесты против порта, см. docs/compat-tests.md
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    env:
+      COMPAT_PROJECT: ./src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj
+
+    steps:
+    - name: Checkout Repo
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: "Directory.Packages.props"
+
+    - name: Build
+      run: dotnet build ${{ env.COMPAT_PROJECT }} -c Release
+
+    - name: Test
+      env:
+        COMPAT_TARGET: dotnet
+      run: dotnet test --project ${{ env.COMPAT_PROJECT }} -c Release --no-build --results-directory ./TestResults
+
+    - name: Save test results to artifacts
+      uses: actions/upload-artifact@v7
+      if: success() || failure()
+      with:
+        name: test-results-dotnet
+        path: TestResults
+
+  image:
+    name: Portal image
+    needs: [tests, compat-dotnet]  # образ публикуется, только если обе цели зелёные
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout Repo
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0  # версия считается по истории git
+
+    - name: Calculate version  # заполняет env.CALCULATED_VERSION
+      uses: joinrpg/deploy-actions/calculate-version@v1
+      with:
+        ref-name: ${{ github.ref_name }}
+        ref-type: ${{ github.ref_type }}
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: "Directory.Packages.props"
+
     # Образ собирается и на PR, чтобы поломка не дожидалась master.
     - name: Build portal image
       run: >-
@@ -90,3 +142,19 @@ jobs:
         extra-publish-args: --no-build
         projects: |
           joinrpg/kogda-igra-portal=${{ env.PORTAL_PROJECT }}
+
+  # Единственная проверка, которую требует ruleset master. Имя не менять: без него PR не вольётся.
+  # always() обязателен: без него при упавшей зависимости job пропускается, а пропуск GitHub считает успехом.
+  build:
+    name: Build
+    needs: [tests, compat-dotnet, image]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions: {}
+
+    steps:
+    - name: Check results
+      if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+      run: |
+        echo "Не всё зелёное: ${{ join(needs.*.result, ', ') }}"
+        exit 1

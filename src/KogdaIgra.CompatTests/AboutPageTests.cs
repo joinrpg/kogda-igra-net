@@ -5,8 +5,9 @@ namespace KogdaIgra.CompatTests;
 /// собирает ссылки на пользователей и почту редакции из настроек, и это стоит
 /// закрепить: при портировании такие мелочи теряются незаметно.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class AboutPageTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(83)]
+public class AboutPageTests(SiteFixture site)
 {
     private async Task<string> GetAboutAsync()
     {
@@ -19,7 +20,7 @@ public class AboutPageTests(PhpSiteUnderTest site)
     [Test]
     public async Task PageIsPublicAndTitled()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetAboutAsync());
 
@@ -29,7 +30,7 @@ public class AboutPageTests(PhpSiteUnderTest site)
     [Test]
     public async Task ContactsSectionIsRendered()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetAboutAsync()).Body!.TextContent;
 
@@ -40,7 +41,7 @@ public class AboutPageTests(PhpSiteUnderTest site)
     [Test]
     public async Task EditorialEmailIsBuiltFromSiteHost()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetAboutAsync();
 
@@ -53,7 +54,7 @@ public class AboutPageTests(PhpSiteUnderTest site)
     [Test]
     public async Task TeamMembersLinkToTheirProfiles()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetAboutAsync();
 

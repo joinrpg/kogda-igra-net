@@ -7,8 +7,9 @@ namespace KogdaIgra.CompatTests;
 /// Ответ собирается конкатенацией строк, а не <c>json_encode</c>
 /// (<c>api/search-suggest/index.php</c>), поэтому проверяются точные байты.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class SearchSuggestApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(86)]
+public class SearchSuggestApiTests(SiteFixture site)
 {
     private async Task<string> SuggestAsync(string term)
     {
@@ -21,7 +22,7 @@ public class SearchSuggestApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task SuggestsGameNameForMatchingTerm()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await SuggestAsync("дракон");
 
@@ -32,7 +33,7 @@ public class SearchSuggestApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task SuggestsBothGameNamesAndMasterGroups()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Запрос — UNION по названиям игр, мастерским группам и полигонам.
         var body = await SuggestAsync("Тестовая");
@@ -46,7 +47,7 @@ public class SearchSuggestApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ExcludesDeletedAndUnmoderatedGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await SuggestAsync("Тестовая");
 
@@ -56,7 +57,7 @@ public class SearchSuggestApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ReturnsEmptyListWhenNothingMatches()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await SuggestAsync("заведомо-ничего-не-найдётся");
 
@@ -66,7 +67,7 @@ public class SearchSuggestApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task EchoesTermBackWithoutEscaping()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Зафиксировано как есть: запрос вставляется в ответ без экранирования,
         // поэтому кавычка в запросе ломает JSON. Порт должен воспроизвести это

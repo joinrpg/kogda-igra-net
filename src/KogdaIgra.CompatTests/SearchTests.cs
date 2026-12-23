@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// <c>fb_comm</c> и названию полигона (<c>appcode/logic/search.php</c>).
 /// Ни года, ни региона поиск не учитывает.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class SearchTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(86)]
+public class SearchTests(SiteFixture site)
 {
     /// <summary>
     /// Адрес поиска. Завершающий слэш ставить нельзя: правило <c>^find/(.+)/?$</c>
@@ -26,7 +27,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task TitleIsSearchWithoutYear()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync(FindUrl("дракон")));
@@ -38,7 +39,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task FindsGameByName()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         await Assert.That(await SearchTextAsync("дракон")).Contains(TestData.ActiveGameName);
     }
@@ -46,7 +47,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task FindsGameByMasterGroup()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // «МГ Невская» — поле mg игры 905, в названии этой строки нет.
         await Assert.That(await SearchTextAsync("Невская")).Contains(TestData.SaintPetersburgGameName);
@@ -55,7 +56,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task FindsGameByPolygonName()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         await Assert.That(await SearchTextAsync("Петербургом")).Contains(TestData.SaintPetersburgGameName);
     }
@@ -63,7 +64,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task DoesNotSearchInComment()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Зафиксировано как есть: comment в список полей поиска не входит,
         // хотя интуитивно кажется, что должен.
@@ -74,7 +75,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task IgnoresDeletedAndUnmoderatedGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Слово «тестовая» есть в названиях всех трёх игр, но выдаются только живые.
         var text = await SearchTextAsync("тестовая");
@@ -86,7 +87,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task ShowsOnlyPrimaryDateRow()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync(FindUrl("дракон")));
@@ -103,7 +104,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task IgnoresRegionAndYear()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Поиск не фильтрует ни по региону, ни по году: игры из обоих регионов рядом.
         var text = await SearchTextAsync("тестовая");
@@ -115,7 +116,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task NothingFoundRendersEmptyCalendarWithoutMessage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync(FindUrl("заведомо-ничего-не-найдётся"));
@@ -131,7 +132,7 @@ public class SearchTests(PhpSiteUnderTest site)
     [Test]
     public async Task LegacySearchUrlRedirectsToFind()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/search.php?search=дракон");

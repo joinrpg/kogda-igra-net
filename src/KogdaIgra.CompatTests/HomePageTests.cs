@@ -7,8 +7,9 @@ namespace KogdaIgra.CompatTests;
 /// Отбор игр описан в <c>appcode/logic/gamelist.php</c> (get_main_calendar):
 /// год по дате начала, регион, <c>deleted_flag = 0</c>.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class HomePageTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(84)]
+public class HomePageTests(SiteFixture site)
 {
     private async Task<IDocument> GetHomePageAsync()
     {
@@ -21,7 +22,7 @@ public class HomePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task TitleIsSiteNamePlusRegionAndYear()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = await GetHomePageAsync();
 
@@ -35,7 +36,7 @@ public class HomePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task ActiveGameIsListed()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = await GetHomePageAsync();
 
@@ -45,7 +46,7 @@ public class HomePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task DeletedAndUnmoderatedGamesAreHidden()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = (await GetHomePageAsync()).Body!.TextContent;
 
@@ -57,7 +58,7 @@ public class HomePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task GameRowLinksToGameProfile()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = await GetHomePageAsync();
 
@@ -72,7 +73,7 @@ public class HomePageTests(PhpSiteUnderTest site)
     [Test]
     public async Task PostponedDateIsShownAsSeparateRow()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = await GetHomePageAsync();
 

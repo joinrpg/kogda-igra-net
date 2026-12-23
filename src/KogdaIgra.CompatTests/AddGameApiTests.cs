@@ -11,8 +11,9 @@ namespace KogdaIgra.CompatTests;
 /// не уходит: в окружении контейнера намеренно нет <c>MAILGUN_KEY</c>.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class AddGameApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(95)]
+public class AddGameApiTests(SiteFixture site)
 {
     // База восстанавливается и до, и после теста. «До» — чтобы тест не зависел от
     // соседей; «после» — чтобы соседи не зависели от него. Без второго последний
@@ -34,7 +35,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task AutomatedRequestReportsOkAndQueuesUri()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string uri = "https://example.com/новая-игра";
 
@@ -52,7 +53,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task NonAutomatedRequestRedirectsToThanksPage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync(
@@ -65,7 +66,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task RequestWithoutUriRedirectsToEditForm()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/api/game/add.php");
@@ -80,7 +81,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task SameUriIsNotQueuedTwice()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string uri = "https://example.com/дубликат";
         var url = $"/api/game/add.php?automated=1&uri={Uri.EscapeDataString(uri)}";
@@ -100,7 +101,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task AllrpgLinkIsQueuedAsExternalIdInsteadOfUri()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Ссылку на allrpg.info add_uri разбирает особо: вытаскивает числовой id
         // события и кладёт его в allrpg_info_id, а не строку в uri.
@@ -117,7 +118,7 @@ public class AddGameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task AllrpgLinkForKnownGameIsNotQueued()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Если игра с таким allrpg_info_id уже заведена, заявка отбрасывается:
         // add_uri возвращает 0, письмо не отправляется, в очередь ничего не кладётся.

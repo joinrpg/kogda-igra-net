@@ -45,7 +45,7 @@ TUnit сам пишет HTML-отчёт в каталог результатов
 
 Из возможностей TUnit харнесс использует:
 
-- `[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]` — фикстура сайта,
+- `[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]` — фикстура сайта,
   один экземпляр на весь прогон, инжектится в конструктор тестового класса;
 - `IAsyncInitializer` + `IAsyncDisposable` на фикстуре — асинхронный старт и остановка контейнеров
   без `.GetAwaiter().GetResult()`;

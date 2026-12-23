@@ -6,13 +6,14 @@ namespace KogdaIgra.CompatTests;
 /// с игрой календаря.
 /// <para>
 /// <b>Оба эндпоинта сейчас нерабочие</b>, каждый по своей причине — см. комментарии
-/// в тестах. Тесты фиксируют это как есть: пока PHP-версия ведёт себя так, порт
-/// обязан вести себя так же, иначе сравнение перестанет быть честным. Когда починят,
-/// тесты покраснеют — и это правильный сигнал обновить контракт.
+/// в тестах. Тесты фиксируют это как есть, но порт поломку не воспроизводит
+/// (docs/divergences.md), поэтому они помечены <see cref="PhpOnlyAttribute"/>. Когда
+/// починят PHP, тесты покраснеют — и это правильный сигнал обновить контракт.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class AllrpgApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(87)]
+public class AllrpgApiTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -40,9 +41,10 @@ public class AllrpgApiTests(PhpSiteUnderTest site)
     [Test]
     [Arguments(TestData.KnownAllrpgId)]
     [Arguments(987654)]
+    [PhpOnly("рабочая интеграция", "joinrpg/kogda-igra#74")]
     public async Task FindByIdIsCompletelyBroken(int allrpgId)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync($"/api/allrpg-info/find-by-id.php?id={allrpgId}");
@@ -60,9 +62,10 @@ public class AllrpgApiTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("рабочая интеграция", "joinrpg/kogda-igra#74")]
     public async Task UpdateWithoutParametersEchoesZeroesInsteadOfNotFound()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.PostAsync(UpdateUrl, new FormUrlEncodedContent([]));
@@ -76,9 +79,10 @@ public class AllrpgApiTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("рабочая интеграция", "joinrpg/kogda-igra#74")]
     public async Task UpdateNeverLinksAnythingEvenForModerator()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Тот же ведущий перевод строки мешает session_start(), $_SESSION остаётся null,
         // и check_edit_priv() падает внутри array_key_exists():
@@ -97,9 +101,10 @@ public class AllrpgApiTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("рабочая интеграция", "joinrpg/kogda-igra#74")]
     public async Task UpdateDoesNothingForAnonymousVisitor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.PostAsync(
@@ -115,7 +120,7 @@ public class AllrpgApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task ExistingLinksStillWorkForOtherEndpoints()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Сама связь в данных жива и используется: get-by-id отдаёт allrpg_info_id,
         // и add_uri по нему отбрасывает повторные заявки. Сломаны именно два

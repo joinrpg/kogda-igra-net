@@ -1,24 +1,18 @@
 namespace KogdaIgra.CompatTests;
 
 /// <summary>
-/// Сайт, против которого гоняется compat-тест.
-/// Единственная точка подмены цели: сегодня это PHP-оригинал (<see cref="PhpSiteUnderTest"/>),
-/// завтра — порт на ASP.NET Core. Сами тесты про разницу знать не должны.
+/// Сайт, против которого гоняются compat-тесты, — единственная точка подмены цели: PHP-оригинал
+/// (<see cref="PhpSiteUnderTest"/>) или порт (<see cref="PortalSiteUnderTest"/>). Здесь только то, чем цели
+/// отличаются; общее для них — в <see cref="TestEnvironment"/>, а тесты работают с <see cref="SiteFixture"/>.
 /// </summary>
-public interface ISiteUnderTest
+internal interface ISiteUnderTest : IAsyncDisposable
 {
-    /// <summary>Базовый адрес поднятого сайта.</summary>
-    Uri BaseUrl { get; }
+    /// <summary>Поднимает сайт поверх готового окружения и возвращает его базовый адрес.</summary>
+    Task<Uri> StartAsync(TestEnvironment environment);
 
     /// <summary>
-    /// Клиент, настроенный на <see cref="BaseUrl"/>. Вызывающий владеет результатом.
+    /// Заводит сессию засеянного пользователя в обход формы входа и возвращает значение заголовка <c>Cookie</c>.
+    /// Обходного входа в самом сайте для этого быть не должно.
     /// </summary>
-    /// <param name="followRedirects">
-    /// Ставить <c>false</c>, когда сам редирект и есть проверяемое поведение:
-    /// PHP-версия отвечает редиректом на невалидный ввод, и порт обязан делать так же.
-    /// </param>
-    HttpClient CreateClient(bool followRedirects = true);
-
-    /// <summary>Приводит БД к чистому, заранее засеянному состоянию. Для write-тестов.</summary>
-    Task ResetDatabaseAsync(CancellationToken cancellationToken = default);
+    Task<string> CreateSessionCookieAsync(int userId, CancellationToken cancellationToken);
 }

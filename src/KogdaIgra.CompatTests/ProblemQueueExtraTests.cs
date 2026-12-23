@@ -4,8 +4,9 @@ namespace KogdaIgra.CompatTests;
 /// Остальные очереди модерации: дубли имён, неясный статус, комментарии,
 /// варианты «только будущие» и правка автора рецензии.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ProblemQueueExtraTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(92)]
+public class ProblemQueueExtraTests(SiteFixture site)
 {
     private async Task<string> GetQueueTextAsync(string queue)
     {
@@ -18,7 +19,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task CommentQueueListsGamesWithNonEmptyComment()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("comment");
 
@@ -30,7 +31,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task UnclearStatusQueueListsGamesWithProblemStatus()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("noinfo");
 
@@ -43,7 +44,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task UnclearStatusQueueTitleIsRendered()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var document = SiteResponse.Parse(await client.GetStringAsync("/edit/problems/noinfo/"));
@@ -54,7 +55,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task MergeQueueListsDuplicateNames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = await GetQueueTextAsync("merge");
 
@@ -67,7 +68,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task MergeQueueTitleHasNoSiteNamePrefix()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var document = SiteResponse.Parse(await client.GetStringAsync("/edit/problems/merge/"));
@@ -80,7 +81,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task FutureQueueExcludesGamesWhoseDateHasGone()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var all = await GetQueueTextAsync("noemail");
         var future = await GetQueueTextAsync("noemail-future");
@@ -109,7 +110,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Arguments("allrpg-info-future")]
     public async Task FutureQueueIsClosedToAnonymousVisitor(string queue)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/edit/problems/{queue}/");
@@ -121,7 +122,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task UpdateAuthorWithoutParameterRedirectsToHomePage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(
             TestData.ModeratorUserId, followRedirects: false);
@@ -135,7 +136,7 @@ public class ProblemQueueExtraTests(PhpSiteUnderTest site)
     [Test]
     public async Task UpdateAuthorShowsFormForGivenAuthor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var body = await client.GetStringAsync("/edit/problems/update-author/?author=Некто");

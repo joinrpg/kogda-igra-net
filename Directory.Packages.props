@@ -18,6 +18,7 @@
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="$(JoinRpgCommonPackagesVersion)" />
+        <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
         <PackageVersion Include="Npgsql" Version="11.0.0" />
         <PackageVersion Include="Testcontainers" Version="$(TestcontainersPackagesVersion)" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersPackagesVersion)" />

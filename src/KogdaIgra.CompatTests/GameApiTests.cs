@@ -9,8 +9,9 @@ namespace KogdaIgra.CompatTests;
 /// Список полей задан белым списком в <c>appcode/api.php</c>
 /// (<c>strip_game_object_before_json</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class GameApiTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(87)]
+public class GameApiTests(SiteFixture site)
 {
     private async Task<JsonElement> GetJsonAsync(string url)
     {
@@ -26,7 +27,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task GetByIdReturnsWhitelistedFields()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var game = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.Active}");
 
@@ -40,7 +41,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task GetByIdHidesNonWhitelistedFields()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var game = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.Active}");
 
@@ -55,7 +56,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task GetByIdOmitsEmailWhenHidden()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var hidden = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.WithHiddenEmail}");
         var visible = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.Active}");
@@ -68,7 +69,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task GetByIdReturnsEmptyObjectForGameAwaitingModeration()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // get-by-id.php отдаёт "{}" при deleted_flag = -1.
         var game = await GetJsonAsync($"/api/game/get-by-id.php?id={TestData.Games.AwaitingModeration}");
@@ -79,7 +80,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task DeletedGameIsStillReturnedByApi()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Зафиксировано как есть: API отсекает только deleted_flag = -1, а удалённую
         // игру (deleted_flag = 1) отдаёт вместе с самим флагом — потребители
@@ -93,7 +94,7 @@ public class GameApiTests(PhpSiteUnderTest site)
     [Test]
     public async Task UnknownGameReturnsEmptyObject()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var game = await GetJsonAsync("/api/game/get-by-id.php?id=987654");
 

@@ -4,13 +4,14 @@ namespace KogdaIgra.CompatTests;
 /// Разделы фото, «Требуется информация», выгрузка в Excel и очередь заявок
 /// с allrpg.info — то, что оставалось непокрытым последним.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class PhotoAndHelpTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(85)]
+public class PhotoAndHelpTests(SiteFixture site)
 {
     [Test]
     public async Task PhotoSectionListsGamesWithPhotos()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync("/photo/");
@@ -28,9 +29,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("превью отдаётся", "joinrpg/kogda-igra#75")]
     public async Task GamePageEmbedsPhotoWithBrokenPreviewLink()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync($"/game/{TestData.Games.WithReviews}/");
@@ -50,7 +52,7 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     [Test]
     public async Task YouTubeLinkIsRenderedAsVideoNotPhoto()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var body = await client.GetStringAsync($"/game/{TestData.Games.WithReviews}/");
@@ -61,9 +63,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(93)]
     public async Task PhotoEditingRequiresItsOwnPrivilege()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Четвёртое независимое право: редактор календаря сюда не попадает.
         using var moderator = await site.CreateLoggedInClientAsync(
@@ -74,9 +77,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(93)]
     public async Task PhotoModeratorCanOpenPhotoWithRegisteredAuthor()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // У этого фото author_id заполнен, то есть автора указали через имя в ЖЖ.
         using var client = await site.CreateLoggedInClientAsync(TestData.PhotoModeratorUserId);
@@ -87,9 +91,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("форма открывается и для фото без автора-пользователя", "joinrpg/kogda-igra#81")]
     public async Task PhotoWithoutRegisteredAuthorBreaksEditPage()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // А у этого author_id пустой — так сохраняется любое фото, автора которого
         // указали обычным текстом, без имени в ЖЖ (logic/photo.php). То есть случай
@@ -110,9 +115,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("страница отдаётся целиком", "joinrpg/kogda-igra#82")]
     public async Task HelpNeededPageIsTruncatedByFatalError()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync("/help-needed/");
@@ -134,9 +140,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(92)]
     public async Task HelpNeededFormRequiresGameId()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/help-needed/email/");
@@ -146,9 +153,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(92)]
     public async Task HelpNeededFormIsShownForGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Идентификатор передаётся путём. Форма со строкой запроса тут не работает:
         // правило ^help-needed/email/([0-9]*)/?$ совпадает и с пустым значением,
@@ -163,9 +171,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("id из строки запроса принимается", "docs/divergences.md, «Маршрутизация»")]
     public async Task HelpNeededFormIgnoresQueryStringId()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Зафиксировано как есть: со строкой запроса идентификатор теряется
         // в правиле .htaccess, и страница уводит на главную, хотя игра существует.
@@ -177,9 +186,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(88)]
     public async Task ExcelExportReturnsSpreadsheetAttachment()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         using var response = await client.GetAsync($"/data/export/excel/?year={TestData.CurrentYear}");
@@ -200,9 +210,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(88)]
     public async Task ExcelExportRejectsInvalidYear()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/data/export/excel/?year=1000");
@@ -212,9 +223,10 @@ public class PhotoAndHelpTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [PhpOnly("раздела заявок allrpg.info нет", "joinrpg/kogda-igra#162")]
     public async Task AllrpgSubmissionQueueRequiresModerator()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var anonymous = site.CreateClient(followRedirects: false);
         using var denied = await anonymous.GetAsync("/edit/zayavka/allrpg/");

@@ -5,13 +5,14 @@ namespace KogdaIgra.CompatTests;
 /// Права проверяются через <c>check_edit_priv()</c> — связку
 /// <c>users</c> + <c>user_privs</c> + <c>privs</c> (<c>appcode/user_funcs.php</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class ModerationAccessTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(89)]
+public class ModerationAccessTests(SiteFixture site)
 {
     [Test]
     public async Task AnonymousVisitorSeesLoginButtonInsteadOfControlPanel()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var text = SiteResponse.Parse(await client.GetStringAsync("/")).Body!.TextContent;
@@ -23,7 +24,7 @@ public class ModerationAccessTests(PhpSiteUnderTest site)
     [Test]
     public async Task ModeratorSeesControlPanelAndOwnName()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var text = SiteResponse.Parse(await client.GetStringAsync("/")).Body!.TextContent;
@@ -36,9 +37,10 @@ public class ModerationAccessTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(92)]
     public async Task ModerationDashboardIsRenderedForModerator()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
         var body = await client.GetStringAsync("/edit/");
@@ -48,9 +50,10 @@ public class ModerationAccessTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(85)]
     public async Task ModeratorSeesGameAwaitingModeration()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Игра с deleted_flag = -1 анонимному посетителю не видна нигде,
         // но модератор должен её найти — иначе модерировать нечего.

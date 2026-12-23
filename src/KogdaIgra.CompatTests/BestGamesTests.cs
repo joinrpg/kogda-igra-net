@@ -6,8 +6,9 @@ namespace KogdaIgra.CompatTests;
 /// эндпоинтом из ВКонтакте (<c>appcode/best_calendar.php</c>,
 /// <c>get_best</c> в <c>appcode/logic/gamelist.php</c>).
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class BestGamesTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(84)]
+public class BestGamesTests(SiteFixture site)
 {
     private async Task<string> GetAsync(string url)
     {
@@ -20,7 +21,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task HomePageAdvertisesMostLikedGame()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetAsync("/");
 
@@ -33,7 +34,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task RegionalHomePageAdvertisesMostLikedGameOfThatRegion()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Самая залайканная игра набора — петербургская, но в московском разделе
         // должна рекламироваться московская.
@@ -46,7 +47,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task BestSectionListsLikedGamesInDescendingOrder()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // /best/<год>/ разворачивается .htaccess в /?year=<год>&best=1.
         var document = SiteResponse.Parse(await GetAsync($"/best/{TestData.CurrentYear}/"));
@@ -68,7 +69,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task BestSectionHasLikesColumn()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetAsync($"/best/{TestData.CurrentYear}/"));
 
@@ -82,7 +83,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task BestSectionSkipsGamesWithoutLikes()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(
             await GetAsync($"/best/{TestData.CurrentYear}/")).Body!.TextContent;
@@ -94,7 +95,7 @@ public class BestGamesTests(PhpSiteUnderTest site)
     [Test]
     public async Task BestSectionIsEmptyForYearWithoutLikedGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetAsync("/?year=2020&best=1"));
 

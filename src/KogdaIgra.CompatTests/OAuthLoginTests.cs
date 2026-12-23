@@ -10,8 +10,9 @@ namespace KogdaIgra.CompatTests;
 /// харнесс поднимает свой по обычному HTTP. Сертификат не нужен, PHP-код не меняется.
 /// </para>
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class OAuthLoginTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(89)]
+public class OAuthLoginTests(SiteFixture site)
 {
     [Before(HookType.Test)]
     [After(HookType.Test)]
@@ -45,7 +46,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task LoginRedirectsToAuthorizationEndpointWithPkce()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/login/joinrpg/");
@@ -56,7 +57,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
         var query = System.Web.HttpUtility.ParseQueryString(location.Query);
 
         await Assert.That(location.AbsolutePath).IsEqualTo("/connect/authorize");
-        await Assert.That(query["client_id"]).IsEqualTo(PhpSiteUnderTest.OAuthClientId);
+        await Assert.That(query["client_id"]).IsEqualTo(SiteFixture.OAuthClientId);
         await Assert.That(query["response_type"]).IsEqualTo("code");
         await Assert.That(query["scope"]).IsEqualTo("openid email");
         await Assert.That(query["code_challenge_method"]).IsEqualTo("S256");
@@ -76,7 +77,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task EachLoginAttemptGetsFreshState()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var (first, firstState) = await StartLoginAsync();
         first.Dispose();
@@ -87,9 +88,10 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task SuccessfulCallbackCreatesUserByEmail()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string email = "новичок@example.com";
 
@@ -111,7 +113,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task CallbackLinksExistingAccountByEmail()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Учётки сопоставляются по адресу почты — это и есть способ связать
         // аккаунт JoinRPG с уже существующим здесь.
@@ -136,7 +138,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task ApplicationSendsPkceVerifierAndClientSecret()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string email = "проверка-обмена@example.com";
 
@@ -155,9 +157,9 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
         await Assert.That(exchange.GetProperty("grant_type").GetString())
             .IsEqualTo("authorization_code");
         await Assert.That(exchange.GetProperty("client_id").GetString())
-            .IsEqualTo(PhpSiteUnderTest.OAuthClientId);
+            .IsEqualTo(SiteFixture.OAuthClientId);
         await Assert.That(exchange.GetProperty("client_secret").GetString())
-            .IsEqualTo(PhpSiteUnderTest.OAuthClientSecret);
+            .IsEqualTo(SiteFixture.OAuthClientSecret);
 
         // PKCE: на обмене отправляется verifier, а не challenge.
         var verifier = exchange.GetProperty("code_verifier").GetString()!;
@@ -172,7 +174,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task CallbackWithWrongStateIsRejected()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string email = "подделка@example.com";
 
@@ -192,7 +194,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task CallbackWithoutStartedFlowIsRejected()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string email = "без-начала@example.com";
 
@@ -206,9 +208,10 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(95)]
     public async Task StateIsConsumedSoCodeCannotBeReplayed()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         const string first = "первый-вход@example.com";
         const string second = "повтор@example.com";
@@ -232,7 +235,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Test]
     public async Task ProviderErrorIsIgnoredQuietly()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // Пользователь отказал в доступе: приложение молча возвращает на главную.
         using var client = site.CreateClient(followRedirects: false);
@@ -247,7 +250,7 @@ public class OAuthLoginTests(PhpSiteUnderTest site)
     [Arguments("deny-email")]
     public async Task FailedExchangeDoesNotCreateUser(string code)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var before = await Database.CountAsync(site.ConnectionString, "users", "1 = 1");
 

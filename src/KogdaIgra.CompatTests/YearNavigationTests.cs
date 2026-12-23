@@ -5,13 +5,14 @@ namespace KogdaIgra.CompatTests;
 /// Диапазон задан <c>validate_year</c> в <c>common/common.php</c>: строго больше 1980
 /// и строго меньше 2030. Всё остальное — редирект на главную.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class YearNavigationTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(84)]
+public class YearNavigationTests(SiteFixture site)
 {
     [Test]
     public async Task PastYearRendersEmptyCalendar()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient();
         var document = SiteResponse.Parse(await client.GetStringAsync("/?year=2020"));
@@ -28,7 +29,7 @@ public class YearNavigationTests(PhpSiteUnderTest site)
     [Arguments(99999)]
     public async Task YearOutsideAllowedRangeRedirectsToHomePage(int year)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/?year={year}");
@@ -43,7 +44,7 @@ public class YearNavigationTests(PhpSiteUnderTest site)
     [Arguments(2029)]
     public async Task YearAtRangeBoundaryIsAccepted(int year)
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         using var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync($"/?year={year}");
@@ -54,7 +55,7 @@ public class YearNavigationTests(PhpSiteUnderTest site)
     [Test]
     public async Task RegionalYearUrlIsRewrittenToRegionAndYear()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         // .htaccess: /msk/2026 -> /?region=3&year=2026. В порту этот маршрут придётся
         // реализовать самостоятельно — Apache там не будет.

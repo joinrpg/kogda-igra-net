@@ -4,8 +4,9 @@ namespace KogdaIgra.CompatTests;
 /// Небольшие публичные списки: <c>/noemail/</c> и <c>/data/mg/</c>.
 /// Обе страницы открыты всем и в меню не значатся — на них выходят по прямым ссылкам.
 /// </summary>
-[ClassDataSource<PhpSiteUnderTest>(Shared = SharedType.PerTestSession)]
-public class PublicListingTests(PhpSiteUnderTest site)
+[ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
+[NotPorted(88)]
+public class PublicListingTests(SiteFixture site)
 {
     private async Task<string> GetAsync(string url)
     {
@@ -18,7 +19,7 @@ public class PublicListingTests(PhpSiteUnderTest site)
     [Test]
     public async Task GamesWithoutEmailPageIsPublic()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var document = SiteResponse.Parse(await GetAsync("/noemail/"));
 
@@ -29,9 +30,10 @@ public class PublicListingTests(PhpSiteUnderTest site)
     }
 
     [Test]
+    [NotPorted(92)]
     public async Task GamesWithoutEmailPageMatchesModerationQueue()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var publicText = SiteResponse.Parse(await GetAsync("/noemail/")).Body!.TextContent;
 
@@ -50,7 +52,7 @@ public class PublicListingTests(PhpSiteUnderTest site)
     [Test]
     public async Task MasterGroupListIsPublicAndLinksToSearch()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var body = await GetAsync("/data/mg/");
         var document = SiteResponse.Parse(body);
@@ -65,7 +67,7 @@ public class PublicListingTests(PhpSiteUnderTest site)
     [Test]
     public async Task MasterGroupListSkipsDeletedGames()
     {
-        Skip.When(site.StartupFailure is not null, $"PHP-сайт не поднялся: {site.StartupFailure}");
+        site.SkipIfUnavailable();
 
         var text = SiteResponse.Parse(await GetAsync("/data/mg/")).Body!.TextContent;
 
