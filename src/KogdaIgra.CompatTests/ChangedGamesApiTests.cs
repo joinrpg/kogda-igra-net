@@ -8,7 +8,6 @@ namespace KogdaIgra.CompatTests;
 /// с тех пор (<c>appcode/logic/gamelist.php</c>, <c>get_games_by_timestamp</c>).
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(87)]
 public class ChangedGamesApiTests(SiteFixture site)
 {
     private async Task<JsonElement> GetChangedAsync(DateTimeOffset since)
@@ -109,5 +108,53 @@ public class ChangedGamesApiTests(SiteFixture site)
 
         await Assert.That(DateTimeOffset.TryParse(raw, out _)).IsTrue();
         await Assert.That(raw).Contains("T");
+    }
+
+    [Test]
+    public async Task EntriesAreMinimalAndNewestFirst()
+    {
+        site.SkipIfUnavailable();
+
+        var games = await GetChangedAsync(DateTimeOffset.UtcNow.AddDays(-3));
+
+        await Assert.That(Ids(games).AsEnumerable()).IsEquivalentTo([TestData.Games.Active, TestData.Games.InSaintPetersburg]);
+        await Assert.That(Ids(games)[0]).IsEqualTo(TestData.Games.Active);
+        await Assert.That(string.Join(",", games[0].EnumerateObject().Select(p => p.Name)))
+            .IsEqualTo("id,deleted_flag,update_date");
+    }
+
+    [Test]
+    public async Task MergedGamePointsToTheMainOne()
+    {
+        site.SkipIfUnavailable();
+
+        try
+        {
+            await Database.InsertMergedGameAsync(site.ConnectionString, 990, TestData.Games.Active);
+
+            var games = await GetChangedAsync(DateTimeOffset.UtcNow.AddHours(-1));
+
+            // redirect_id — строка. С числом KogdaIgraClient не разберёт весь список, и синхронизация joinrpg.ru встанет.
+            await Assert.That(games.GetRawText()).IsEqualTo($"[{{\"id\":990,\"redirect_id\":\"{TestData.Games.Active}\"}}]");
+        }
+        finally
+        {
+            await site.ResetDatabaseAsync();
+        }
+    }
+
+    [Test]
+    [Arguments("")]
+    [Arguments("?timestamp=abc")]
+    [Arguments("?timestamp=1abc")]
+    public async Task MissingOrBrokenTimestampMeansFromTheBeginning(string query)
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        var games = JsonDocument.Parse(await client.GetStringAsync($"/api/game/changed.php{query}")).RootElement;
+
+        // Сид начинается с девятисотых игр, и самая старая правка — несколько месяцев назад.
+        await Assert.That(Ids(games)).Contains(TestData.Games.Deleted);
     }
 }

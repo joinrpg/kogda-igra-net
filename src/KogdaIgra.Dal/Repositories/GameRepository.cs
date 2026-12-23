@@ -472,7 +472,7 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
             IsCurrentDate: source.Date is null or { Order: 0 },
             description.MasterGroup,
             description.Email,
-            game.HideEmail is > 0,
+            game.HideEmail is not (null or 0),
             description.PlayersCount,
             description.Social,
             references,

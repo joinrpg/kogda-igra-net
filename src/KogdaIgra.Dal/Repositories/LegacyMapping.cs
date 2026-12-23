@@ -80,7 +80,7 @@ internal static class LegacyMapping
         => new(
             ToStatus(game.Status),
             ToVisibility(game.ShowFlags),
-            game.HideEmail is > 0,
+            game.HideEmail is not (null or 0),
             EmptyToNull(game.Comment),
             game.AllrpgInfoId);
 

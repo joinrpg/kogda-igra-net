@@ -10,7 +10,6 @@ namespace KogdaIgra.CompatTests;
 /// (<c>strip_game_object_before_json</c>).
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(87)]
 public class GameApiTests(SiteFixture site)
 {
     private async Task<JsonElement> GetJsonAsync(string url)
@@ -99,5 +98,99 @@ public class GameApiTests(SiteFixture site)
         var game = await GetJsonAsync("/api/game/get-by-id.php?id=987654");
 
         await Assert.That(game.EnumerateObject().Any()).IsFalse();
+    }
+
+    [Test]
+    public async Task FieldsKeepNamesTypesAndOrder()
+    {
+        site.SkipIfUnavailable();
+
+        var game = await GetJsonAsync($"/api/game/{TestData.Games.Active}");
+
+        // Время правки зависит от момента засева, остальное — ответ целиком.
+        var fields = game.EnumerateObject().Where(p => p.Name != "update_date")
+            .Select(p => $"{p.Name}={(p.Value.ValueKind == JsonValueKind.String ? $"\"{p.Value.GetString()}\"" : p.Value.GetRawText())}");
+
+        await Assert.That(string.Join("\n", fields)).IsEqualTo(string.Join(
+            "\n",
+            $"id={TestData.Games.Active}",
+            $"name=\"{TestData.ActiveGameName}\"",
+            "uri=\"https://example.com/dragon\"",
+            "type=1",
+            "polygon=900",
+            "mg=\"МГ Тестовая\"",
+            "email=\"dragon@example.com\"",
+            "status=0",
+            $"comment=\"{TestData.CommentOnlyPhrase}\"",
+            "sub_region_id=3",
+            "deleted_flag=0",
+            "players_count=120",
+            $"allrpg_info_id={TestData.KnownAllrpgId}",
+            "vk_club=null",
+            "lj_comm=null",
+            "fb_comm=null",
+            "telegram_channel=null",
+            "telegram_contact=null",
+            "polygon_name=\"Тестовый полигон\"",
+            "game_type_name=\"Полевая\"",
+            "sub_region_disp_name=\"Мск\"",
+            "sub_region_name=\"Москва\"",
+            "status_name=\"OK\"",
+            $"begin=\"{TestData.CurrentYear}-07-15\"",
+            "time=3"));
+        await Assert.That(game.EnumerateObject().Last().Name).IsEqualTo("update_date");
+    }
+
+    [Test]
+    public async Task HiddenGameOnlyReportsDeniedAccess()
+    {
+        site.SkipIfUnavailable();
+
+        // 915 скрыта редактором (show_flags = 1).
+        var game = await GetJsonAsync("/api/game/915");
+
+        await Assert.That(game.GetRawText()).IsEqualTo("{\"id\":915,\"access-denied\":1}");
+    }
+
+    [Test]
+    [Arguments("/api/game/get-by-id.php")]
+    [Arguments("/api/game/get-by-id.php?id=abc")]
+    [Arguments("/api/game/0")]
+    [Arguments("/api/game/99999999999")]
+    public async Task BrokenIdReturnsEmptyObject(string url)
+    {
+        site.SkipIfUnavailable();
+
+        await Assert.That((await GetJsonAsync(url)).GetRawText()).IsEqualTo("{}");
+    }
+
+    [Test]
+    [PhpOnly("слитая запись отдаёт redirect_id", "docs/divergences.md, «JSON API»")]
+    public async Task MergedGameIsNotFound()
+    {
+        site.SkipIfUnavailable();
+
+        try
+        {
+            await Database.InsertMergedGameAsync(site.ConnectionString, 990, TestData.Games.Active);
+
+            // Дат у слитой записи нет, а выборка присоединяет их через INNER JOIN — до redirect_id дело не доходит.
+            await Assert.That((await GetJsonAsync("/api/game/990")).GetRawText()).IsEqualTo("{}");
+        }
+        finally
+        {
+            await site.ResetDatabaseAsync();
+        }
+    }
+
+    [Test]
+    public async Task ContentTypeIsJson()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        using var response = await client.GetAsync($"/api/game/{TestData.Games.Active}");
+
+        await Assert.That(response.Content.Headers.ContentType!.ToString()).IsEqualTo("application/json; charset=utf-8");
     }
 }

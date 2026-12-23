@@ -12,7 +12,6 @@ namespace KogdaIgra.CompatTests;
 /// </para>
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(87)]
 public class AllrpgApiTests(SiteFixture site)
 {
     [Before(HookType.Test)]

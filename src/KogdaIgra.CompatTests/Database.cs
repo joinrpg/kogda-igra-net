@@ -22,6 +22,15 @@ public static class Database
         return value is null or DBNull ? default : (T)value;
     }
 
+    /// <summary>Запись, слитая с другой: удалена, без дат, с только что сделанной записью в журнале. Базу потом сбросить.</summary>
+    public static async Task InsertMergedGameAsync(string connectionString, int id, int mainGameId)
+        => _ = await ScalarAsync<object>(connectionString, $"""
+            INSERT INTO ki_games (id, name, type, polygon, sub_region_id, status, deleted_flag, redirect_id)
+            VALUES ({id}, 'Слитая', 1, 900, 3, 0, 1, {mainGameId});
+            INSERT INTO ki_updates (ki_update_id, game_id, update_date, ki_update_type_id, user_id)
+            VALUES (9990, {id}, NOW(), 1, 0);
+            """);
+
     /// <summary>Количество строк, удовлетворяющих условию.</summary>
     public static async Task<long> CountAsync(
         string connectionString,
