@@ -17,7 +17,7 @@
     }
 }
 
-<PageTitle>@SiteTitle: @pageName</PageTitle>
+<PageTitle>@(BrowserTitle ?? $"{SiteTitle}: {pageName}")</PageTitle>
 
 @if (banner is not null)
 {
@@ -102,6 +102,10 @@
     /// <summary>Название страницы (<c>pagename</c>).</summary>
     [Parameter]
     public string Title { get; set; } = "";
+
+    /// <summary>Заголовок вкладки, если он не «КогдаИгра: название» (<c>write_header</c> до меню).</summary>
+    [Parameter]
+    public string? BrowserTitle { get; set; }
 
     /// <summary>Год календаря; задан — страница сама является календарём (<c>calendar_mode</c>).</summary>
     [Parameter]

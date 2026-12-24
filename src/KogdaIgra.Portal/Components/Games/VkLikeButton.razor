@@ -1,0 +1,14 @@
+@* Кнопка «Нравится» ВКонтакте — write_widget_table из game/index.php. Без Site:VkAppId не выводится ничего.
+   Обновление счётчика ki_games.vk_likes по нажатию — запись в базу, вторая фаза (#95). *@
+@using Microsoft.Extensions.Options
+@inject IOptions<SiteOptions> Options
+
+@if (Options.Value.VkAppId is { } id)
+{
+    <span id="vk_like"></span>
+    <script src="https://vk.com/js/api/openapi.js"></script>
+    <script>
+        VK.init({ apiId: @id, onlyWidgets: true });
+        VK.Widgets.Like('vk_like', { type: 'button' });
+    </script>
+}

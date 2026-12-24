@@ -56,11 +56,11 @@
 
         var status = game.GetDisplayedStatus(Clock.Today);
         <tr class="@(game.Status.IsCancelled ? "cancel_game" : null)">
-            <td class="@CalendarText.GetStyle(status)" id="@(game.IsCurrentDate ? $"{game.Id.Value}" : null)">@status.DisplayName@if (game.ReviewCount > 0)
+            <td class="@CalendarText.GetStyle(status)" id="@(game.IsCurrentDate ? $"{game.Id.Value}" : null)">@status.DisplayName@if (game.ReviewCount > 0 && !IsGamePage)
             {
                 <br>@CalendarText.FormatCount(game.ReviewCount, "рецензия", "рецензии", "рецензий")
             }
-            @if (game.PhotoCount > 0)
+            @if (game.PhotoCount > 0 && !IsGamePage)
             {
                 <br>@CalendarText.FormatCount(game.PhotoCount, "фотоотчет", "фотоотчета", "фотоотчетов")
             }</td>
@@ -85,7 +85,14 @@
                 {
                     <LinkIcon Href="@channel.OriginalString" Icon="telegram.png" />
                 }
-                <a href="/game/@game.Id.Value/" rel="nofollow">@game.Name.Value</a>
+                @if (IsGamePage)
+                {
+                    @game.Name.Value
+                }
+                else
+                {
+                    <a href="/game/@game.Id.Value/" rel="nofollow">@game.Name.Value</a>
+                }
             </td>
             <td title="@game.References.Region.Name" class="game_region">@game.References.Region.ShortName</td>
             @if (game.Date is { } date)
@@ -137,6 +144,10 @@
     /// <summary>Столбец «Лайки» — популярные игры.</summary>
     [Parameter]
     public bool ShowLikes { get; set; }
+
+    /// <summary>Страница самой игры (<c>GameProfileCalendar</c>): название — не ссылка, счётчиков рецензий и фото нет.</summary>
+    [Parameter]
+    public bool IsGamePage { get; set; }
 
     private IReadOnlyList<GameRow> visibleGames = [];
     private IReadOnlyList<int> months = [];

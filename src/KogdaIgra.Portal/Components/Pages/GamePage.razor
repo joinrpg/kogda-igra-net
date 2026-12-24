@@ -1,0 +1,136 @@
+@* Страница игры — game/index.php. id из строки запроса понимает только полный адрес, /game/?id=… — нет. *@
+@page "/game"
+@page "/game/{RouteId:int:min(0)}"
+@page "/game/index.php"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Games
+@using KogdaIgra.Domain.Ids
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Components.Calendar
+@using KogdaIgra.Portal.Components.Games
+@using JoinRpg.Common.PrimitiveTypes
+@using Microsoft.Extensions.Options
+@inject IGameRepository GameRepository
+@inject CalendarClock Clock
+@inject IOptions<SiteOptions> Options
+
+@{
+    // Ещё загружается, либо ответ — редирект.
+    if (!isLoaded)
+    {
+        return;
+    }
+}
+
+<SitePage Title="@(card?.Game.Description.Name.Value ?? "")" ShowAddGameHint="false">
+    @if (card is null)
+    {
+        @:Игра не найдена
+    }
+    else if (card.Game.Moderation is GameModeration.Deleted)
+    {
+        <p>Данная запись об игре удалена. Такой игры никогда не было и она оказалась здесь только по ошибке редакторов. Приносим свои извинения.</p>
+    }
+    else if (card.Game.Moderation is GameModeration.PendingModeration)
+    {
+        <p>Игра находится на модерации.</p>
+    }
+    else
+    {
+        var game = card.Game;
+        <div style="float:left">
+            <h1>@game.Description.Name.Value</h1>
+            @if (!string.IsNullOrWhiteSpace(game.Editorial.EditorComment))
+            {
+                <p class="game_comment_header">(@game.Editorial.EditorComment)</p>
+            }
+        </div>
+        <div class="menu_box">
+            <VkLikeButton />
+            <div class="menu_strip">
+                @if (game.Editorial.AllrpgEventId is { Value: > 0 } allrpg)
+                {
+                    <MenuButton Href="@($"http://inf.allrpg.info/events/{allrpg.Value}/")" Text="Профиль allrpg.info" />
+                    <div class="active"><form action="@GetPortfolioLink(allrpg.Value)" method="get" style="display:inline"><input type="submit" value="Добавить в портфолио"></form></div>
+                }
+                @if (!hasEnded)
+                {
+                    <MenuButton Href="@GetGoogleCalendarLink(game)" Text="Добавить в Google Calendar" />
+                }
+            </div>
+        </div>
+        <GameGrid Games="[card.Row]" IsGamePage="true" />
+        @if (game.Schedule.WasRescheduled)
+        {
+            <table>
+                <tr><th>Старые даты</th></tr>
+                @foreach (var date in game.Schedule.Previous)
+                {
+                    <tr><td>@CalendarText.FormatDates(date, showYear: true)</td></tr>
+                }
+            </table>
+        }
+        <ReviewTable Reviews="[.. card.VisibleReviews]" />
+        <MediaBlock Groups="[.. card.ModeratorChoice, .. card.OtherMedia]" />
+    }
+</SitePage>
+
+@code {
+    [Parameter]
+    public int? RouteId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")]
+    private string? QueryId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private bool isLoaded;
+    private bool hasEnded;
+    private GameCard? card;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var isFullAddress = HttpContext.Request.Path.Value!.EndsWith(".php", StringComparison.OrdinalIgnoreCase);
+        // Как intval: номер — цифры в начале, остальное не важно.
+        var queryDigits = string.Concat((QueryId ?? "").Trim().TakeWhile(char.IsAsciiDigit));
+        var id = isFullAddress && int.TryParse(queryDigits, out var queryId) ? queryId : RouteId;
+        if (id is not > 0)
+        {
+            HttpContext.Response.Redirect("/");
+            return;
+        }
+
+        switch (await GameRepository.GetCard(new KogdaIgraIdentification(id.Value), includeHistory: false, HttpContext.RequestAborted))
+        {
+            case GameLookup<GameCard>.Redirect(var target):
+                HttpContext.Response.Redirect($"/game/{target.Value}/");
+                return;
+            case GameLookup<GameCard>.Found(var found):
+                if (!Viewer.Guest.CanSee(found.Game.Editorial.Visibility))
+                {
+                    HttpContext.Response.Redirect("/");
+                    return;
+                }
+
+                card = found;
+                hasEnded = found.Game.Schedule.Current.HasEnded(Clock.Today);
+                break;
+        }
+
+        isLoaded = true;
+    }
+
+    private string GetPortfolioLink(int allrpgId)
+        => $"http://calendar.allrpg.info/portfolio/subobj={(hasEnded ? "past" : "future")}&act=add&game={allrpgId}";
+
+    private string GetGoogleCalendarLink(Game game)
+    {
+        var date = game.Schedule.Current;
+        var host = Options.Value.Host;
+        return $"http://www.google.com/calendar/event?action=TEMPLATE&text={Uri.EscapeDataString(game.Description.Name.Value)}"
+            + $"&dates={date.Begin:yyyyMMdd}T000000/{date.End:yyyyMMdd}T235900&trp=true&sprop={host}"
+            + $"&details=https://{host}/game/{game.Id.Value}/";
+    }
+}
