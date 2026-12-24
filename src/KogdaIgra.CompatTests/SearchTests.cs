@@ -7,13 +7,9 @@ namespace KogdaIgra.CompatTests;
 /// Ни года, ни региона поиск не учитывает.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(86)]
 public class SearchTests(SiteFixture site)
 {
-    /// <summary>
-    /// Адрес поиска. Завершающий слэш ставить нельзя: правило <c>^find/(.+)/?$</c>
-    /// жадное, и слэш попадёт внутрь самого запроса.
-    /// </summary>
+    /// <summary>Адрес поиска, как его строит <c>search.php</c>: без косой черты на конце.</summary>
     private static string FindUrl(string term) => $"/find/{Uri.EscapeDataString(term)}";
 
     private async Task<string> SearchTextAsync(string term)
@@ -127,6 +123,53 @@ public class SearchTests(SiteFixture site)
         var calendar = document.GetElementById("calendar");
         await Assert.That(calendar).IsNotNull();
         await Assert.That(calendar!.QuerySelectorAll("tr").Length).IsEqualTo(1);
+    }
+
+    [Test]
+    [Arguments("/find/дракон", "дракон")]
+    [Arguments("/find/дракон/", "дракон")]
+    [Arguments("/search/?search=дракон", "дракон")]
+    [Arguments("/search/?search=%00дракон%00", "дракон")]
+    // Плюс в адресе — это плюс, а не пробел; кавычки и скобки не ломают разметку.
+    [Arguments("/find/a+b%20%22%3Cb%3E%26", "a+b \"<b>&")]
+    public async Task SearchFieldKeepsTerm(string url, string expected)
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        var document = SiteResponse.Parse(await client.GetStringAsync(url));
+
+        await Assert.That(document.QuerySelector("#search_form input[type=search]")!.GetAttribute("value")).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task EmptyTermListsAllGamesButShortAddressIsNotFound()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        var body = await client.GetStringAsync("/search/");
+        await Assert.That(body).Contains(TestData.ActiveGameName);
+        await Assert.That(body).Contains(TestData.SaintPetersburgGameName);
+        await Assert.That(body).DoesNotContain(TestData.HiddenGameName);
+
+        using var empty = await client.GetAsync("/find/");
+        await Assert.That((int)empty.StatusCode).IsEqualTo(404);
+    }
+
+    [Test]
+    public async Task SearchFormRedirectsToFind()
+    {
+        site.SkipIfUnavailable();
+
+        // Форма в шапке отправляет POST.
+        using var client = site.CreateClient(followRedirects: false);
+        using var form = new FormUrlEncodedContent([new("search", " а/б & в+г ")]);
+        using var response = await client.PostAsync("/search.php", form);
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
+        await Assert.That(response.Headers.Location!.OriginalString)
+            .IsEqualTo($"/find/{Uri.EscapeDataString("а/б & в+г")}");
     }
 
     [Test]

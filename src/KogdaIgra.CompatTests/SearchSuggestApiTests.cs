@@ -8,7 +8,6 @@ namespace KogdaIgra.CompatTests;
 /// (<c>api/search-suggest/index.php</c>), поэтому проверяются точные байты.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(86)]
 public class SearchSuggestApiTests(SiteFixture site)
 {
     private async Task<string> SuggestAsync(string term)
@@ -65,13 +64,13 @@ public class SearchSuggestApiTests(SiteFixture site)
     }
 
     [Test]
+    [PhpOnly("правильный JSON", "docs/divergences.md, «Поиск»")]
     public async Task EchoesTermBackWithoutEscaping()
     {
         site.SkipIfUnavailable();
 
         // Зафиксировано как есть: запрос вставляется в ответ без экранирования,
-        // поэтому кавычка в запросе ломает JSON. Порт должен воспроизвести это
-        // поведение — или сознательно исправить, но тогда с изменением теста.
+        // поэтому кавычка в запросе ломает JSON.
         var body = await SuggestAsync("а\"б");
 
         await Assert.That(body.Trim()).StartsWith("[\"а\"б\", ");

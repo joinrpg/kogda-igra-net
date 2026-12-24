@@ -1,0 +1,55 @@
+@* Поиск — search/index.php. *@
+@page "/search"
+@page "/search/index.php"
+@page "/find/{**RouteText}"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Components.Calendar
+@inject IGameRepository GameRepository
+@inject NavigationManager Navigation
+
+@{
+    // Ещё загружается, либо ответ — 404.
+    if (games is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Поиск" Search="@text">
+    <GameGrid Games="games" />
+    <p><strong>Замечания, предложения по работе поиска?</strong> Напиши <EditorsEmail />!</p>
+</SitePage>
+
+@code {
+    [Parameter]
+    public string? RouteText { get; set; }
+
+    [SupplyParameterFromQuery(Name = "search")]
+    private string? QueryText { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private string text = "";
+    private IReadOnlyList<GameRow>? games;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (HttpContext.Request.Path.StartsWithSegments(SearchEndpoints.ShortAddress))
+        {
+            text = SearchEndpoints.ParseShortAddress(HttpContext.Request.Path, RouteText);
+            if (text.Length == 0)
+            {
+                Navigation.NotFound();
+                return;
+            }
+        }
+        else
+        {
+            text = SearchEndpoints.Normalize(QueryText);
+        }
+
+        games = await GameRepository.List(new GameListQuery.Search(text), HttpContext.RequestAborted);
+    }
+}

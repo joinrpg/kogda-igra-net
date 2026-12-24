@@ -257,6 +257,30 @@ public class GameRepositoryTests(SeededDatabase db)
     }
 
     [Test]
+    public async Task SuggestionsAreUniqueNamesOfGamesGroupsAndPolygons()
+    {
+        db.SkipIfUnavailable();
+
+        // Полигон, две одноимённые игры, мастерская группа.
+        var polygons = await db.Games.GetSearchSuggestions("под ПЕТЕРБУРГОМ", CancellationToken.None);
+        var games = await db.Games.GetSearchSuggestions(TestData.DuplicateGameName, CancellationToken.None);
+        var groups = await db.Games.GetSearchSuggestions("мг невская", CancellationToken.None);
+
+        await Assert.That(polygons.Single()).IsEqualTo("Полигон под Петербургом");
+        await Assert.That(games.Single()).IsEqualTo(TestData.DuplicateGameName);
+        await Assert.That(groups.Single()).IsEqualTo("МГ Невская");
+    }
+
+    [Test]
+    public async Task SuggestionsSkipHiddenGames()
+    {
+        db.SkipIfUnavailable();
+
+        // В PHP get_suggestions подсказывает и скрытую редактором игру.
+        await Assert.That(await db.Games.GetSearchSuggestions(TestData.HiddenGameName, CancellationToken.None)).IsEmpty();
+    }
+
+    [Test]
     public async Task DuplicateNames()
     {
         db.SkipIfUnavailable();

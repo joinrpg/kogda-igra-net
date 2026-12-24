@@ -88,6 +88,19 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
         return (await Materialize(context, book, rows, limit: 1, ct)).FirstOrDefault();
     }
 
+    public async Task<IReadOnlyList<string>> GetSearchSuggestions(string text, CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+
+        var pattern = $"%{text}%";
+        var games = context.Games.Where(g => g.DeletedFlag == 0 && g.Status != null && (g.ShowFlags ?? 0) == 0);
+        return await games.Where(g => EF.Functions.ILike(g.Name!, pattern)).Select(g => g.Name!)
+            .Union(games.Where(g => EF.Functions.ILike(g.Mg!, pattern)).Select(g => g.Mg!))
+            .Union(context.Polygons.Where(p => EF.Functions.ILike(p.PolygonName!, pattern)).Select(p => p.PolygonName!))
+            .OrderBy(name => name)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<int>> GetYears(MacroRegion? region, CancellationToken ct)
     {
         await using var context = await contextFactory.CreateDbContextAsync(ct);
