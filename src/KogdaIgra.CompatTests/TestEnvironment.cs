@@ -38,6 +38,8 @@ internal sealed class TestEnvironment : IAsyncDisposable
     /// <summary>Имя, под которым PHP-контейнер видит поддельный сервер входа.</summary>
     public const string IdentityNetworkAlias = "joinrpg-id";
 
+    private const int IdentityPort = 8080;
+
     private INetwork? network;
     private PostgreSqlContainer? database;
     private DatabaseSchema? schema;
@@ -49,6 +51,11 @@ internal sealed class TestEnvironment : IAsyncDisposable
 
     /// <summary>Строка подключения к БД сайта с хоста.</summary>
     public string ConnectionString => database?.GetConnectionString() ?? throw NotStarted();
+
+    /// <summary>Адрес поддельного сервера входа с хоста; PHP ходит на него по <see cref="IdentityNetworkAlias"/>.</summary>
+    public Uri IdentityProviderUrl => identityProvider is null
+        ? throw NotStarted()
+        : new Uri($"http://{identityProvider.Hostname}:{identityProvider.GetMappedPublicPort(IdentityPort)}/");
 
     public async Task StartAsync()
     {
@@ -89,6 +96,7 @@ internal sealed class TestEnvironment : IAsyncDisposable
         identityProvider = new ContainerBuilder(ImageName)
             .WithNetwork(Network)
             .WithNetworkAliases(IdentityNetworkAlias)
+            .WithPortBinding(IdentityPort, assignRandomHostPort: true)
             .WithBindMount(Path.Combine(RepositoryLayout.Root.FullName, "oidc-mock"), "/var/www/html")
             .WithBindMount(identityRequestLog, "/requests")
             .WithWaitStrategy(Wait.ForUnixContainer().UntilInternalTcpPortIsAvailable(8080))

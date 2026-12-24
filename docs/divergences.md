@@ -97,6 +97,9 @@
 | Почта в профиле `/user/<имя>` | видна любому посетителю | скрыта от посторонних ([#73](https://github.com/joinrpg/kogda-igra/issues/73)) | `UserProfileTests.ProfileShowsEmailToAnonymousVisitor` |
 | Поиск учётки по почте при входе (`get_user_by_email`) | адрес подставляется в `ILIKE` как шаблон: `_` подходит к любому символу, и можно войти в чужую учётку | адрес сравнивается целиком, без учёта регистра | `UserRepositoryTests.UnderscoreInEmailIsNotWildcard` |
 | Одна почта у двух учёток | вход в первую попавшуюся | ошибка; данные чистятся в [#161](https://github.com/joinrpg/kogda-igra/issues/161) | `UserRepositoryTests.SignInWithSharedEmailIsError` |
+| Вход с почтой, не подтверждённой на joinrpg.ru | пускает: `email_verified` не проверяется, и чужой адрес открывает чужую учётку | не пускает, показывает «Не удалось войти» | `OAuthLoginTests.UnverifiedEmailOpensAccountOnlyInPhp` |
+| `/login/joinrpg/` у вошедшего | остаётся в той же учётке; если почты у неё нет — записывает пришедшую с joinrpg.ru | обычный вход: открывает учётку с этой почтой. Учётку без почты так не дополнить, но и войти в неё на порте нельзя | нет |
+| Адрес возврата с id.joinrpg.ru | `/login/joinrpg/` | `/signin-joinrpg`, зашит в `JoinRpg.Common.WebInfrastructure`; у клиента на id.joinrpg.ru должны быть разрешены оба. `/login/joinrpg/` по-прежнему начинает вход | `OAuthLoginTests` берёт адрес из запроса |
 | Сессия | файл на сервере, выход стирает его | зашифрованная cookie на 30 дней с номером учётки; выход убирает её из браузера, но скопированная раньше cookie действует до истечения срока. Права читаются из базы на каждый запрос | нет |
 | Все POST-формы | принимает `application/x-www-form-urlencoded` без защиты от CSRF | antiforgery-токен — **отдельным шагом** после «1=1» (ADR 0003, раздел 6) | `EditGameTests`, `AddGameApiTests`, `ReviewEditingTests` — правятся вместе с включением |
 

@@ -1,6 +1,7 @@
 @* service/message.php: короткие сообщения, текст зависит от адреса *@
 @page "/game/thanks"
 @page "/edit/already"
+@page "/login/failed"
 @page "/service/message.php"
 
 <SitePage Title="@message.Title">
@@ -13,6 +14,7 @@
     {
         ["/game/thanks"] = ("Добавление игры", "Спасибо за добавление игры! Редакторы добавят игру в календарь как можно быстрее."),
         ["/edit/already"] = ("Добавление игры", "Ссылка уже обработана, спасибо!"),
+        ["/login/failed"] = ("Вход", "Не удалось войти через joinrpg.ru. Проверьте, что почта там подтверждена, и попробуйте ещё раз. Если не поможет, напишите редакции."),
     };
 
     [CascadingParameter]

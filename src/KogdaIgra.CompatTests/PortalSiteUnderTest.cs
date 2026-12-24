@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using KogdaIgra.Dal;
+using KogdaIgra.Dal.Auth;
 using KogdaIgra.Domain.Ids;
 using KogdaIgra.Portal.Auth;
 using Microsoft.AspNetCore.Authentication;
@@ -8,8 +9,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace KogdaIgra.CompatTests;
 
@@ -25,7 +28,8 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
     {
         // Порт выбираем сами, как и для PHP: публичный адрес сайта — часть его настроек.
         var port = PhpSiteUnderTest.FindFreePort();
-        factory = new PortalFactory(environment.ConnectionString, $"127.0.0.1:{port}");
+        var authConnectionString = await CreateAuthDatabaseAsync(environment.ConnectionString);
+        factory = new PortalFactory(environment, authConnectionString, $"127.0.0.1:{port}");
         factory.UseKestrel(port);
         factory.StartServer();
 
@@ -40,6 +44,18 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
         return health == "Healthy"
             ? baseUrl
             : throw new InvalidOperationException($"Портал не видит базу: /health/ready отвечает «{health}».");
+    }
+
+    /// <summary>Служебная база рядом с основной: её создаёт первая же миграция, как у мигратора.</summary>
+    private static async Task<string> CreateAuthDatabaseAsync(string siteConnectionString)
+    {
+        var connectionString = new NpgsqlConnectionStringBuilder(siteConnectionString) { Database = "kogdaigra-auth" }.ConnectionString;
+        var options = new DbContextOptionsBuilder<KogdaIgraAuthDbContext>().UseNpgsql(connectionString);
+        KogdaIgraAuthDbContext.Configure(options);
+
+        await using var context = new KogdaIgraAuthDbContext(options.Options);
+        await context.Database.MigrateAsync();
+        return connectionString;
     }
 
     /// <summary>
@@ -70,7 +86,8 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
         }
     }
 
-    private sealed class PortalFactory(string connectionString, string host) : WebApplicationFactory<Program>
+    private sealed class PortalFactory(TestEnvironment environment, string authConnectionString, string host)
+        : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -78,10 +95,16 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
             _ = builder.UseEnvironment("Production");
 
             // UseSetting, а не ConfigureAppConfiguration: Program читает настройки ещё до сборки приложения.
-            _ = builder.UseSetting($"ConnectionStrings:{Registration.ConnectionStringName}", connectionString);
+            _ = builder.UseSetting($"ConnectionStrings:{Registration.ConnectionStringName}", environment.ConnectionString);
+
+            _ = builder.UseSetting($"ConnectionStrings:{KogdaIgraAuthDbContext.ConnectionStringName}", authConnectionString);
+            _ = builder.UseSetting("JoinRpgOidc:Issuer", environment.IdentityProviderUrl.AbsoluteUri);
+            _ = builder.UseSetting("JoinRpgOidc:ClientId", SiteFixture.OAuthClientId);
+            _ = builder.UseSetting("JoinRpgOidc:ClientSecret", SiteFixture.OAuthClientSecret);
 
             // Тесты ходят по http, прокси с X-Forwarded-Proto перед порталом здесь нет.
             _ = builder.UseSetting("HttpsRedirection:Enabled", "false");
+            _ = builder.UseSetting("Site:AllowHttpLogin", "true");
 
             _ = builder.UseSetting("Site:Host", host);
             _ = builder.UseSetting("Site:Banner", SiteFixture.BannerText);

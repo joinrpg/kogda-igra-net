@@ -13,6 +13,7 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   PORTAL_PROJECT: ./src/KogdaIgra.Portal/KogdaIgra.Portal.csproj
+  MIGRATOR_PROJECT: ./src/KogdaIgra.Migrator/KogdaIgra.Migrator.csproj
 
 jobs:
   tests:
@@ -123,6 +124,11 @@ jobs:
         dotnet publish ${{ env.PORTAL_PROJECT }} --os linux --arch x64 -c Release
         -t:PublishContainer -p:Version=${{ env.CALCULATED_VERSION }}
 
+    - name: Build migrator image
+      run: >-
+        dotnet publish ${{ env.MIGRATOR_PROJECT }} --os linux --arch x64 -c Release
+        -t:PublishContainer -p:Version=${{ env.CALCULATED_VERSION }}
+
     - name: Smoke test portal image
       run: utils/smoke-portal.sh joinrpg/kogda-igra-portal:latest
 
@@ -142,6 +148,7 @@ jobs:
         extra-publish-args: --no-build
         projects: |
           joinrpg/kogda-igra-portal=${{ env.PORTAL_PROJECT }}
+          joinrpg/kogda-igra-migrator=${{ env.MIGRATOR_PROJECT }}
 
   # Единственная проверка, которую требует ruleset master. Имя не менять: без него PR не вольётся.
   # always() обязателен: без него при упавшей зависимости job пропускается, а пропуск GitHub считает успехом.
