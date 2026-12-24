@@ -125,6 +125,11 @@ public interface IUserRepository
 
     Task<IReadOnlyList<SiteUser>> GetAll(CancellationToken ct);
 
+    /// <summary>
+    /// Вход по почте (<c>set_username</c>): находит учётку или создаёт новую и отмечает посещение.
+    /// </summary>
+    Task<SiteUser> SignIn(Email email, CancellationToken ct);
+
     Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
 
     Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct);

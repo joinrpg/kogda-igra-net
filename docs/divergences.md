@@ -47,6 +47,7 @@
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
 | Годы в меню и в `/archive/` | из `ki_years_cache` | из дат игр, с кешем в памяти на 5 минут ([вопрос 41](domain-model-questions.md)) | нет |
+| Учётка с пустым именем | меню как у гостя: ни «Выйти», ни имени, есть кнопка входа | ошибка чтения: войти в такую учётку нельзя, а если имя стёрли у вошедшего, вместо страниц с меню он видит страницу ошибки | `UserRepositoryTests.AccountWithoutNameIsError` |
 | Яндекс.Метрика | номер счётчика в коде, стоит везде | включается настройкой `Site:YandexMetrikaId`, по умолчанию выключена | нет |
 | Скрипт VK `openapi.js` | на каждой странице | нужен только виджетам страницы игры, подключается там, и только с настройкой `Site:VkAppId` | нет |
 
@@ -68,6 +69,7 @@
 | Виджет группы ВКонтакте | не показывается: `groups.getById` без токена отвечает «Access denied» | виджета нет, на группу ведёт значок у названия | нет |
 | Адреса плееров YouTube и Vimeo | `http://` — на https-странице браузер их не открывает | `https://` | `PhotoAndHelpTests.YouTubeLinkIsRenderedAsVideoNotPhoto` схему не закрепляет |
 | Ссылка рецензии или фото не на `http(s)` | выводится как есть, в том числе `javascript:` | просто текст | нет |
+| Редактор открывает удалённую игру или игру на модерации | обрывок страницы: меню уже выведено, и `Location` не уходит | 302 на форму редактора | `ModerationAccessTests.OnlyVisitorSeesWhyGameIsNotShown`; сам переход — `ModeratorSeesGameAwaitingModeration` после [#93](https://github.com/joinrpg/kogda-igra-net/issues/93) |
 
 ## Поиск
 
@@ -93,6 +95,9 @@
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
 | Почта в профиле `/user/<имя>` | видна любому посетителю | скрыта от посторонних ([#73](https://github.com/joinrpg/kogda-igra/issues/73)) | `UserProfileTests.ProfileShowsEmailToAnonymousVisitor` |
+| Поиск учётки по почте при входе (`get_user_by_email`) | адрес подставляется в `ILIKE` как шаблон: `_` подходит к любому символу, и можно войти в чужую учётку | адрес сравнивается целиком, без учёта регистра | `UserRepositoryTests.UnderscoreInEmailIsNotWildcard` |
+| Одна почта у двух учёток | вход в первую попавшуюся | ошибка; данные чистятся в [#161](https://github.com/joinrpg/kogda-igra/issues/161) | `UserRepositoryTests.SignInWithSharedEmailIsError` |
+| Сессия | файл на сервере, выход стирает его | зашифрованная cookie на 30 дней с номером учётки; выход убирает её из браузера, но скопированная раньше cookie действует до истечения срока. Права читаются из базы на каждый запрос | нет |
 | Все POST-формы | принимает `application/x-www-form-urlencoded` без защиты от CSRF | antiforgery-токен — **отдельным шагом** после «1=1» (ADR 0003, раздел 6) | `EditGameTests`, `AddGameApiTests`, `ReviewEditingTests` — правятся вместе с включением |
 
 ## Доменные правила

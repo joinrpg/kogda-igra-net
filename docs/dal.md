@@ -24,6 +24,10 @@
 ## Что готово
 
 - `IGeographyRepository` — чтение: макрорегионы, субрегионы, полигоны, типы игр.
+- `IUserRepository` — чтение: учётка с правами по id, имени и почте. Почта сравнивается целиком без учёта
+  регистра; одна почта у двух учёток — `InvalidDataException`, а не выбор наугад.
+  Учётка без имени — тоже `InvalidDataException`, в том числе в `GetAll`.
+  `SignIn` — вход: находит учётку по почте или создаёт её и пишет `lastvisit`.
 - `IGameRepository` — чтение: `GetGame`, `GetCard` (без истории), `List` по всем `GameListQuery`,
   `FindByAllrpgEvent`, `GetYears`, `GetChangedSince`.
 
@@ -69,7 +73,8 @@
 `KogdaIgra.Dal.Tests` — исключение из правила «тест против PHP» (AGENTS.md). Фикстура `SeededDatabase`
 поднимает Postgres 15.18, читает схему из `/db-init` образа PHP-версии (тот же `KOGDA_IGRA_IMAGE`, что у
 compat-тестов), применяет её и засевает `db/testdata/games.sql`. Код харнесса — те же файлы, что у compat-тестов
-(`DatabaseSchema.cs`, `TestData.cs`, `RepositoryLayout.cs`, подключены ссылками). Тесты только читают.
+(`DatabaseSchema.cs`, `TestData.cs`, `RepositoryLayout.cs`, подключены ссылками). База одна на весь
+прогон, поэтому тест записи работает только со строками, которые сам и завёл.
 
 Ожидания — то, что по этим данным показывает PHP-версия, или доменное правило, если оно сознательно с PHP
 расходится (тогда тест говорит об этом в комментарии). Без Docker тесты локально пропускаются, в CI падают.

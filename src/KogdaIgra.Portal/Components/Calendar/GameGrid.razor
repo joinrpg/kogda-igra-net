@@ -1,9 +1,11 @@
 @* Таблица игр — классы Calendar, MainCalendar и BestCalendar из appcode/. Общая для календаря, поиска и очередей.
-   Столбец «Изменить» и пометки для редактора появятся вместе со входом (#89). *@
+   Скрытые игры и почту отсеивает сама: их видит только редактор календаря. *@
 @using KogdaIgra.Domain.Calendar
 @using KogdaIgra.Domain.Games
 @using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
 @inject CalendarClock Clock
+@inject CurrentUser CurrentUser
 
 <table id="calendar">
     <tr>
@@ -18,6 +20,10 @@
         @if (ShowLikes)
         {
             <th class="vk-likes-column">Лайки</th>
+        }
+        @if (viewer.IsGameEditor)
+        {
+            <th class="edit-column">&nbsp;</th>
         }
     </tr>
     @{ int? previousMonth = null; }
@@ -55,7 +61,7 @@
         }
 
         var status = game.GetDisplayedStatus(Clock.Today);
-        <tr class="@(game.Status.IsCancelled ? "cancel_game" : null)">
+        <tr class="@(game.Status.IsCancelled ? "cancel_game" : null)" style="@(game.Visibility == GameVisibility.EditorsOnly ? "background-color: #C0C0C0" : null)">
             <td class="@CalendarText.GetStyle(status)" id="@(game.IsCurrentDate ? $"{game.Id.Value}" : null)">@status.DisplayName@if (game.ReviewCount > 0 && !IsGamePage)
             {
                 <br>@CalendarText.FormatCount(game.ReviewCount, "рецензия", "рецензии", "рецензий")
@@ -107,8 +113,12 @@
             <td class="game_polygon">@game.References.Polygon.Name</td>
             <td class="game_players_count">@(game.PlayersCount is > 0 ? game.PlayersCount : null)</td>
             <td class="game_mg">
-                @if (Viewer.VisibleEmail(game) is { } email)
+                @if (viewer.VisibleEmail(game) is { } email)
                 {
+                    @if (game.HideEmail)
+                    {
+                        <em>Скрытый:</em>
+                    }
                     <LinkIcon Href="@($"mailto:{email.Value}")" Title="@email.Value" Icon="email.png" />
                 }
                 @if (game.Social.TelegramContactUri is { } contact)
@@ -121,6 +131,10 @@
             {
                 <td class="game_vk_likes">@game.VkLikes</td>
             }
+            @if (viewer.IsGameEditor)
+            {
+                <td class="game_edit"><a href="/edit/game?id=@game.Id.Value">Изменить</a></td>
+            }
         </tr>
     }
 </table>
@@ -128,10 +142,6 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<GameRow> Games { get; set; } = [];
-
-    /// <summary>Кто смотрит: от этого зависят скрытые игры и почта.</summary>
-    [Parameter]
-    public Viewer Viewer { get; set; } = Viewer.Guest;
 
     /// <summary>Заголовки месяцев с оглавлением — главный календарь. Игры должны идти по порядку дат.</summary>
     [Parameter]
@@ -149,14 +159,16 @@
     [Parameter]
     public bool IsGamePage { get; set; }
 
+    private Viewer viewer = Viewer.Guest;
     private IReadOnlyList<GameRow> visibleGames = [];
     private IReadOnlyList<int> months = [];
 
-    private int ColumnCount => ShowLikes ? 9 : 8;
+    private int ColumnCount => 8 + (ShowLikes ? 1 : 0) + (viewer.IsGameEditor ? 1 : 0);
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        visibleGames = [.. Games.Where(g => Viewer.CanSee(g.Visibility))];
+        viewer = await CurrentUser.GetViewer();
+        visibleGames = [.. Games.Where(g => viewer.CanSee(g.Visibility))];
         months = [.. visibleGames.Select(g => g.Date?.Begin.Month).OfType<int>().Distinct().Order()];
     }
 }

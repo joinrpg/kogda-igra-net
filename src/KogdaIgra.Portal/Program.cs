@@ -4,6 +4,7 @@ using JoinRpg.Common.WebInfrastructure;
 using KogdaIgra.Dal;
 using KogdaIgra.Portal;
 using KogdaIgra.Portal.Api;
+using KogdaIgra.Portal.Auth;
 using KogdaIgra.Portal.Components;
 using KogdaIgra.Portal.Components.Layout;
 
@@ -18,6 +19,8 @@ builder.AddJoinWebPlatform(
     telemetryServiceNames: [appName]);
 
 builder.Services.AddKogdaIgraDal(builder.Configuration, builder.Environment);
+
+builder.Services.AddSiteAuth();
 
 builder.Services.AddOptions<SiteOptions>().BindConfiguration("Site");
 builder.Services.AddMemoryCache();
@@ -53,8 +56,12 @@ app.UseJoinRequestLogging();
 app.UseLegacyDomainRedirects();
 
 app.UseRequestLocalization("ru-RU");
+app.UseAuthentication();
+app.UseNoStoreForSignedIn();
+app.UseAuthorization();
 app.UseAntiforgery();
 
+app.MapSiteAuth();
 app.MapStaticAssets();
 app.MapRazorComponents<App>();
 app.MapLegacyUrls();

@@ -1,9 +1,15 @@
+using System.Security.Claims;
 using KogdaIgra.Dal;
+using KogdaIgra.Domain.Ids;
+using KogdaIgra.Portal.Auth;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace KogdaIgra.CompatTests;
 
@@ -37,14 +43,23 @@ internal sealed class PortalSiteUnderTest : ISiteUnderTest
     }
 
     /// <summary>
-    /// Входа в портале ещё нет, он появится в joinrpg/kogda-igra-net#89, и тогда же — этот метод. Обходной вход
-    /// в боевом коде не нужен: приложение живёт в процессе тестов, поэтому харнесс возьмёт из его контейнера
-    /// настройки cookie-аутентификации и зашифрует билет теми же ключами (<c>TicketDataFormat.Protect</c>) —
-    /// аналог файла сессии, который подкладывается PHP-версии.
+    /// Обходного входа в боевом коде нет: приложение живёт в процессе тестов, поэтому харнесс берёт из его
+    /// контейнера настройки cookie-аутентификации и шифрует билет теми же ключами — аналог файла сессии,
+    /// который подкладывается PHP-версии.
     /// </summary>
     public Task<string> CreateSessionCookieAsync(int userId, CancellationToken cancellationToken)
-        => throw new NotSupportedException(
-            "Входа в портале ещё нет (joinrpg/kogda-igra-net#89): тесту под пользователем нужна пометка [NotPorted].");
+    {
+        const string scheme = CookieAuthenticationDefaults.AuthenticationScheme;
+        var options = (factory ?? throw new InvalidOperationException("Портал не поднят.")).Services
+            .GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(scheme);
+
+        var identity = new ClaimsIdentity([SiteUserClaims.Create(new SiteUserIdentification(userId))], scheme);
+        var ticket = new AuthenticationTicket(
+            new ClaimsPrincipal(identity),
+            new AuthenticationProperties { ExpiresUtc = DateTimeOffset.UtcNow.AddHours(1) },
+            scheme);
+        return Task.FromResult($"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}");
+    }
 
     public async ValueTask DisposeAsync()
     {
