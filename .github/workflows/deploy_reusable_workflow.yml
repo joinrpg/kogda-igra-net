@@ -1,0 +1,67 @@
+name: Deploy
+on:
+  workflow_call:
+    inputs:
+      deployVersion:
+        required: true
+        type: string
+      environment_url:
+        required: true
+        type: string
+      environment:
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment_url }}
+    name: deploy
+    env:
+      NAMESPACE: kogda-igra-net
+    runs-on: ubuntu-24.04
+    # GITHUB_TOKEN нужен только для checkout: в registry и кластер ходим секретами.
+    permissions:
+      contents: read
+    steps:
+      - name: Log in to Selectel Container Registry
+        id: login-cr-selectel
+        uses: joinrpg/deploy-actions/selectel-cr-login@v1
+        with:
+          username: ${{ secrets.SELECTEL_CR_USERNAME }}
+          password: ${{ secrets.SELECTEL_CR_PASSWORD }}
+
+      - name: Resolve image digests
+        id: check_existence
+        uses: joinrpg/deploy-actions/resolve-image-digests@v1
+        with:
+          version: ${{ inputs.deployVersion }}
+          images: |
+            kogda-igra-portal=joinrpg/kogda-igra-portal
+
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+
+      - name: Setup kubectl context
+        uses: joinrpg/deploy-actions/setup-kubectl-context@v1
+        with:
+          k8s-url: ${{ vars.SELECTEL_K8S_SERVER }}
+          # YAML объекта Secret сервис-аккаунта: kubectl -n kogda-igra-net get secret github-deployer-token -o yaml
+          deploy-sa-secret: ${{ secrets.SELECTEL_DEPLOY_SA_SECRET }}
+
+      # Миграций пока нет: схему создаёт и меняет PHP-репозиторий (docs/dal.md).
+      - name: Generate environment manifests
+        uses: joinrpg/deploy-actions/render-deploy-manifests@v1
+        with:
+          overlay-path: ./manifests/tsarev
+          secret-name: kogda-igra-net
+          secrets-json: ${{ toJSON(secrets) }}
+          images-yaml: ${{ steps.check_existence.outputs.images-yaml }}
+
+      - name: Deploy to k8s
+        uses: joinrpg/deploy-actions/apply-with-prune@v1
+        with:
+          namespace: ${{ env.NAMESPACE }}
+          rollout-deployments: |
+            kogda-igra-portal
