@@ -18,8 +18,14 @@
 Контекст регистрируется через `AddJoinEfCoreDbContext` (Npgsql, EntityFramework.Exceptions, health check
 `KogdaIgra-db`). Репозитории берут короткоживущий контекст из `IDbContextFactory` на каждую операцию.
 
-Миграций пока нет: схему создаёт и меняет PHP-репозиторий. Базовая миграция появится вместе с
-`KogdaIgra.Migrator` (ADR 0003, раздел 9).
+Миграций основной базы пока нет: её схему создаёт и меняет PHP-репозиторий (ADR 0003, раздел 9).
+
+Таблицы OpenIddict — в отдельной служебной базе, `Auth/KogdaIgraAuthDbContext.cs`, миграции — в `Auth/Migrations`,
+применяет их `KogdaIgra.Migrator`. Новая миграция, например после обновления OpenIddict:
+
+```bash
+dotnet ef migrations add <Имя> --project src/KogdaIgra.Dal --context KogdaIgraAuthDbContext --output-dir Auth/Migrations
+```
 
 ## Что готово
 
