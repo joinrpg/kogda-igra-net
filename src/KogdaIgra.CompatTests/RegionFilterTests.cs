@@ -7,7 +7,6 @@ namespace KogdaIgra.CompatTests;
 /// в порту эти маршруты придётся воспроизводить самостоятельно, Apache там не будет.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(84)]
 public class RegionFilterTests(SiteFixture site)
 {
     private async Task<string> GetTextAsync(string url)

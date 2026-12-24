@@ -26,7 +26,6 @@ public class SmokeTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(84)]
     public async Task HomePageRendersCalendarTable()
     {
         site.SkipIfUnavailable();

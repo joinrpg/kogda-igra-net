@@ -77,17 +77,6 @@ VALUES (9101, 901, NOW() - INTERVAL '4 months', 1, 0),
        (9104, 904, NOW() - INTERVAL '4 months', 1, 0),
        (9105, 905, NOW() - INTERVAL '4 months', 1, 0);
 
--- Кэш годов: на список игр не влияет, но без него пустует навигация по годам
--- (top_menu.php: write_years_list). Заполняется тем же запросом, что и
--- internal_do_update_year_index() в gamebase.php.
-DELETE FROM ki_years_cache;
-INSERT INTO ki_years_cache (year, region_id)
-SELECT DISTINCT date_part('year', kgd."begin"), ksr.region_id
-FROM ki_games kg
-INNER JOIN ki_game_date kgd ON kgd.game_id = kg.id
-INNER JOIN ki_sub_regions ksr ON ksr.sub_region_id = kg.sub_region_id
-WHERE kg.deleted_flag = 0;
-
 -- Пользователь-модератор для тестов раздела /edit/.
 -- Вход в PHP-версии идёт через OAuth JoinRPG, который в тестах намеренно заглушён
 -- отсутствием ключей. Но сама авторизация опирается только на $_SESSION['user_id']
@@ -292,3 +281,41 @@ INSERT INTO users (user_id, username, email, lastvisit, create_date, editor_flag
 VALUES (9904, 'testphoto', 'photo@example.com', NOW(), CURRENT_DATE, 1);
 
 INSERT INTO user_privs (uid, pid) VALUES (9904, 6);
+
+-- Скрытая игра (show_flags = 1): в календаре её видят только редакторы.
+-- Статус «Прошла» и заполненные поля — чтобы не попадать в очереди проблем.
+-- Обе игры ниже стоят в прошлом году, чтобы не менять календарь текущего.
+INSERT INTO ki_games (id, name, uri, type, polygon, mg, email, show_flags, status,
+                      comment, sub_region_id, deleted_flag, hide_email, players_count,
+                      review_count, photo_count, vk_likes, allrpg_info_id)
+VALUES (915, 'Скрытая от посторонних игра', '', 1, 900, 'МГ Тайная', 'secret@example.com',
+        1, 1, '', 3, 0, 0, 20, 0, 0, 0, 20010);
+
+-- Отменённый конвент (type = 5) через Новый год: все виды ссылок, сайт без схемы
+-- и с лишними пробелами, спецсимволы HTML в названии.
+INSERT INTO ki_games (id, name, uri, type, polygon, mg, email, show_flags, status,
+                      comment, sub_region_id, deleted_flag, hide_email, players_count,
+                      review_count, photo_count, vk_likes, allrpg_info_id,
+                      vk_club, lj_comm, fb_comm, telegram_channel, telegram_contact)
+VALUES (916, 'Конвент <Зимний> & Ко', ' www.example.com/con ', 5, 900, 'МГ Конвентная', '',
+        0, 5, '', 3, 0, 0, NULL, 0, 0, 0, 20011,
+        ' testcon ', 'testconlj', 'testconfb', 'testcontg', 'testconmaster');
+
+INSERT INTO ki_game_date (game_date_id, game_id, "begin", "time", hidden_flag, "order")
+VALUES (9016, 915, make_date(:year - 1, 2, 1), 1, 0, 0),
+       (9017, 916, make_date(:year - 1, 12, 30), 4, 0, 0);
+
+INSERT INTO ki_updates (ki_update_id, game_id, update_date, ki_update_type_id, user_id)
+VALUES (9115, 915, NOW() - INTERVAL '4 months', 1, 0),
+       (9116, 916, NOW() - INTERVAL '4 months', 1, 0);
+
+-- Кэш годов: на список игр не влияет, но без него пустует навигация по годам
+-- (top_menu.php: write_years_list). Заполняется тем же запросом, что и
+-- internal_do_update_year_index() в gamebase.php, поэтому стоит после всех игр.
+DELETE FROM ki_years_cache;
+INSERT INTO ki_years_cache (year, region_id)
+SELECT DISTINCT date_part('year', kgd."begin"), ksr.region_id
+FROM ki_games kg
+INNER JOIN ki_game_date kgd ON kgd.game_id = kg.id
+INNER JOIN ki_sub_regions ksr ON ksr.sub_region_id = kg.sub_region_id
+WHERE kg.deleted_flag = 0;

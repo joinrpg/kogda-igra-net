@@ -10,7 +10,6 @@ namespace KogdaIgra.CompatTests;
 /// </para>
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(84)]
 public class ArchiveTests(SiteFixture site)
 {
     private async Task<string> GetArchiveAsync()
@@ -56,8 +55,9 @@ public class ArchiveTests(SiteFixture site)
         var document = SiteResponse.Parse(await GetArchiveAsync());
 
         // Ссылки архива идут после h1 и, в отличие от полосы годов в верхнем меню,
-        // заканчиваются слэшем. Фикстуры засевают в ki_years_cache только текущий год.
-        var links = document.QuerySelectorAll("h1 ~ a").Select(a => a.GetAttribute("href") ?? "").ToList();
-        await Assert.That(links).IsEquivalentTo([$"/{TestData.CurrentYear}/"]);
+        // заканчиваются слэшем. Игры в сиде стоят в текущем году и в двух соседних.
+        var links = document.QuerySelectorAll("h1 ~ a").Select(a => $"{a.GetAttribute("href")} {a.TextContent}");
+        var years = Enumerable.Range(TestData.CurrentYear - 1, 3).Select(year => $"/{year}/ {year}");
+        await Assert.That(string.Join("|", links)).IsEqualTo(string.Join("|", years));
     }
 }

@@ -214,7 +214,7 @@ KOGDA_IGRA_IMAGE=postgres:15.18 CI=true dotnet test -- --treenode-filter "/*/*/S
 
 | Атрибут | Когда | Живёт |
 |---|---|---|
-| `[NotPorted(84)]` | раздел ещё не перенесён; число — issue в `joinrpg/kogda-igra-net` | до PR, который переносит раздел |
+| `[NotPorted(93)]` | раздел ещё не перенесён; число — issue в `joinrpg/kogda-igra-net` | до PR, который переносит раздел |
 | `[PhpOnly("что делает порт", "joinrpg/kogda-igra#74")]` | порт сознательно ведёт себя иначе | всегда; нужна строка в [реестре расхождений](divergences.md) |
 
 - На классе стоит срез, к которому относится класс. На методе — если этому тесту нужен другой срез (например,
@@ -226,7 +226,7 @@ KOGDA_IGRA_IMAGE=postgres:15.18 CI=true dotnet test -- --treenode-filter "/*/*/S
 **Перенос раздела** — это снять его `[NotPorted]` и добиться зелёного прогона на .NET. Какие тесты ждут раздела:
 
 ```bash
-grep -rn "NotPorted(84)" src/KogdaIgra.CompatTests
+grep -rn "NotPorted(93)" src/KogdaIgra.CompatTests
 COMPAT_TARGET=dotnet dotnet test --project src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj
 ```
 

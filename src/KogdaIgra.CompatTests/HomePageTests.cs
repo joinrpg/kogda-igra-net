@@ -8,7 +8,6 @@ namespace KogdaIgra.CompatTests;
 /// год по дате начала, регион, <c>deleted_flag = 0</c>.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(84)]
 public class HomePageTests(SiteFixture site)
 {
     private async Task<IDocument> GetHomePageAsync()

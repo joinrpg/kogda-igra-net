@@ -6,7 +6,6 @@ namespace KogdaIgra.CompatTests;
 /// и строго меньше 2030. Всё остальное — редирект на главную.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(84)]
 public class YearNavigationTests(SiteFixture site)
 {
     [Test]
