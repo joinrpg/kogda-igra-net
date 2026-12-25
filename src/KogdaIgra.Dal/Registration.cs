@@ -39,6 +39,7 @@ public static class Registration
         services.AddTransient<IReviewRepository, ReviewRepository>();
         services.AddTransient<IPhotoRepository, PhotoRepository>();
         services.AddTransient<IUserRepository, UserRepository>();
+        services.AddTransient<IUpdateLogRepository, UpdateLogRepository>();
         return services;
     }
 

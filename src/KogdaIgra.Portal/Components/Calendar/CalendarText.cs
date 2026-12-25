@@ -1,4 +1,5 @@
 using JoinRpg.Common.PrimitiveTypes;
+using KogdaIgra.Domain.Calendar;
 using KogdaIgra.Domain.Games;
 
 namespace KogdaIgra.Portal.Components.Calendar;
@@ -48,6 +49,13 @@ internal static class CalendarText
         => date.Begin == date.End
             ? GetDayOfWeek(date.Begin)
             : $"{GetDayOfWeek(date.Begin)} — {GetDayOfWeek(date.End)}";
+
+    /// <summary><c>formate_single_date</c>: «5 июля 2026 года, 9:05» по Москве.</summary>
+    public static string FormatMoment(DateTimeOffset moment)
+    {
+        var local = TimeZoneInfo.ConvertTime(moment, CalendarClock.CalendarTimeZone);
+        return $"{local.Day} {MonthNamesInDate[local.Month - 1]} {local.Year} года, {local.Hour}:{local.Minute:00}";
+    }
 
     /// <summary><c>format_by_count</c>. Как и в PHP, «21 рецензий»: форма выбирается только по числам до четырёх.</summary>
     public static string FormatCount(int count, string one, string few, string many)

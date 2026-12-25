@@ -309,6 +309,26 @@ INSERT INTO ki_updates (ki_update_id, game_id, update_date, ki_update_type_id, u
 VALUES (9115, 915, NOW() - INTERVAL '4 months', 1, 0),
        (9116, 916, NOW() - INTERVAL '4 months', 1, 0);
 
+-- По одной записи журнала каждого вида — для строк лент /lenta/* (show_updates.php).
+-- Давность 20 дней: в ленты (три месяца) попадают, а в changed.php (36 часов) — нет.
+-- resolved = 1: в очередь предложений эти ссылки не попадают.
+INSERT INTO ki_add_uri (add_uri_id, uri, allrpg_info_id, resolved)
+VALUES (9701, 'example.com/анонс?to=https://example.org/', NULL, 1),
+       (9702, NULL, 20777, 1);
+
+INSERT INTO ki_updates (ki_update_id, update_date, ki_update_type_id, user_id, ip_address,
+                        game_id, polygon_id, review_id, photo_id, updated_user_id, add_uri_id, msg)
+VALUES
+  -- 2-е число прошлого месяца, 1:05 по Москве (в UTC это ещё 1-е) — проверка формата и зоны.
+  (9203, (date_trunc('month', NOW() AT TIME ZONE 'Europe/Moscow') - INTERVAL '1 month'
+          + INTERVAL '1 day 1 hour 5 minutes') AT TIME ZONE 'Europe/Moscow',
+   11, 9900, NULL, NULL, 900, NULL, NULL, NULL, NULL, ''),
+  (9204, NOW() - INTERVAL '20 days', 13, 9901, NULL, 913, NULL, 9501, NULL, NULL, NULL, ''),
+  (9205, NOW() - INTERVAL '20 days', 15, 9901, NULL, 913, NULL, NULL, 9601, NULL, NULL, 'Фотограф/https://example.com/фото'),
+  (9206, NOW() - INTERVAL '20 days', 18, 9900, NULL, NULL, NULL, NULL, NULL, 9902, NULL, 'Текстовый Автор'),
+  (9207, NOW() - INTERVAL '20 days', 19, 0, '203.0.113.8', NULL, NULL, NULL, NULL, NULL, 9701, ''),
+  (9208, NOW() - INTERVAL '20 days', 19, 0, '203.0.113.8', NULL, NULL, NULL, NULL, NULL, 9702, '');
+
 -- Кэш годов: на список игр не влияет, но без него пустует навигация по годам
 -- (top_menu.php: write_years_list). Заполняется тем же запросом, что и
 -- internal_do_update_year_index() в gamebase.php, поэтому стоит после всех игр.

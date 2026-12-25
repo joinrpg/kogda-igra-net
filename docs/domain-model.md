@@ -239,8 +239,7 @@ classDiagram
     class UpdateType {
         <<enum + extension-свойства>>
         IsPolygonEvent / IsPhotoEvent / IsReviewEvent
-        IsGameEvent / IsAdvertised
-        PublicFeedTemplate
+        IsGameEvent
     }
     UpdateLogEntry --> Actor
     UpdateLogEntry --> UpdateSubject
@@ -268,7 +267,7 @@ classDiagram
 | Удалённые, модерация | `GameRow` — по строке на каждую дату; слитая запись — строка без даты | `List(GameListQuery.Deleted / PendingModeration)` |
 | Очереди проблем, поиск, лучшие игры | `GameRow` (текущая дата) | `List(GameListQuery.*)` |
 | Бейджи проблем в карточке | `GameProblemDetector.Detect` | чистая функция над `Game` |
-| Ленты `/lenta/*`, история | `UpdateFeedItem` (игра — `GameRow`) | `IUpdateLogRepository.GetFeed` |
+| Ленты `/lenta/*`, история | `UpdateFeedItem` (игра — `UpdateFeedGame`: номер и название) | `IUpdateLogRepository.GetFeed` |
 | Права в UI | `Viewer.CanSee` / `VisibleEmail` / `CanEdit(photo)`… | `Viewer` из сессии |
 
 Гриды получают узкую `GameRow` (вопрос 44): только то, что выводят `Calendar::write_calendar` и `BestCalendar`, без

@@ -46,10 +46,13 @@ internal static class ContentQueries
                 review.ReviewId,
                 review.GameId!,
                 author.Author,
-                ReviewLocation.FromLegacy(review.TopicId is { } topic ? checked((int)topic) : null, review.ReviewUri),
+                ToLocation(review),
                 review.ShowReviewFlag is > 0),
             author);
     }
+
+    public static ReviewLocation ToLocation(KiReview review)
+        => ReviewLocation.FromLegacy(review.TopicId is { } topic ? checked((int)topic) : null, review.ReviewUri);
 
     private static PhotoView ToPhotoView(AuthoredPhoto source)
     {
