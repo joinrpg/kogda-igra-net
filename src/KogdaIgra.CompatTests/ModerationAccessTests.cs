@@ -38,6 +38,22 @@ public class ModerationAccessTests(SiteFixture site)
         await Assert.That(hiddenEmailRow.Children.Length).IsEqualTo(currentYear.QuerySelectorAll("#calendar th").Length);
     }
 
+    /// <summary>
+    /// Прочим PHP тоже находит эту игру, но без почты; порт — нет (<c>docs/divergences.md</c>).
+    /// </summary>
+    [Test]
+    public async Task EditorFindsGameByHiddenEmail()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
+        var page = SiteResponse.Parse(await client.GetStringAsync("/find/secret@"));
+
+        var row = page.GetElementById($"{TestData.Games.WithHiddenEmail}")?.ParentElement;
+        await Assert.That(row).IsNotNull();
+        await Assert.That(row!.InnerHtml).Contains("mailto:secret@example.com");
+    }
+
     /// <summary>Иначе после выхода кнопка «Назад» показала бы страницу редактора.</summary>
     [Test]
     public async Task PagesOfSignedInUserAreNotStoredByBrowser()

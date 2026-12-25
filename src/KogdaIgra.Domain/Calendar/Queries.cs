@@ -27,8 +27,11 @@ public closed record GameListQuery
     /// <summary>Удалённые игры, включая слитые (у них строка без даты).</summary>
     public sealed record Deleted : GameListQuery;
 
-    /// <summary>Поиск по названию, МГ, почте (кроме скрытой), полигону, сайту, ЖЖ, Facebook (<c>get_search</c>, ILIKE).</summary>
-    public sealed record Search(string Text) : GameListQuery;
+    /// <summary>Поиск по названию, МГ, почте, полигону, сайту, ЖЖ, Facebook (<c>get_search</c>, ILIKE).</summary>
+    /// <param name="IncludeHiddenEmail">
+    /// Искать и по скрытой почте — только для тех, кто её видит (<see cref="Users.Viewer.IsGameEditor"/>).
+    /// </param>
+    public sealed record Search(string Text, bool IncludeHiddenEmail = false) : GameListQuery;
 
     /// <summary>Пересечения по датам с игрой (<c>get_intersections</c>).</summary>
     public sealed record IntersectingWith(KogdaIgraIdentification GameId) : GameListQuery;
