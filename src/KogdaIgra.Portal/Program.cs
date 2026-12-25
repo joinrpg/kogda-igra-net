@@ -68,6 +68,7 @@ app.MapLegacyUrls();
 app.MapSearch();
 app.MapUserAdmin();
 app.MapContentForms();
+app.MapPolygonAdmin();
 app.MapApi();
 app.MapExcelExport();
 app.MapJoinHealthChecks();

@@ -39,6 +39,11 @@ internal sealed class ReferenceBook
 
     public IReadOnlyList<RegionInfo> Regions { get; }
 
+    /// <summary>
+    /// Субрегионы для выпадающих списков: без тех, чьего макрорегиона нет в <c>ki_regions</c> (Казахстан, вопрос 7).
+    /// </summary>
+    public IReadOnlyList<RegionInfo> SelectableRegions => [.. Regions.Where(r => macroRegionsById.ContainsKey(r.MacroRegion))];
+
     public IReadOnlyList<Polygon> Polygons { get; }
 
     public IReadOnlyList<GameType> GameTypes { get; }
@@ -50,7 +55,13 @@ internal sealed class ReferenceBook
             .OrderBy(r => r.RegionId)
             .ToListAsync(ct);
 
-        var subRegions = await context.SubRegions.AsNoTracking().OrderBy(r => r.SubRegionId).ToListAsync(ct);
+        var subRegions = await (
+                from subRegion in context.SubRegions.AsNoTracking()
+                join region in context.Regions on subRegion.RegionId equals (long?)region.RegionId into regions
+                from region in regions.DefaultIfEmpty()
+                orderby region.RegionName, subRegion.SubRegionName, subRegion.SubRegionId
+                select subRegion)
+            .ToListAsync(ct);
         var polygons = await context.Polygons.AsNoTracking().OrderBy(p => p.PolygonName).ToListAsync(ct);
         var gameTypes = await context.GameTypes.AsNoTracking().OrderBy(t => t.GameTypeId).ToListAsync(ct);
 
@@ -79,13 +90,7 @@ internal sealed class ReferenceBook
     private static List<Polygon> ToPolygons(IEnumerable<Entities.KiPolygon> rows)
     {
         var polygons = rows
-            .Select(p => p.PolygonId == Polygon.UnknownId
-                ? new Polygon(p.PolygonId, p.PolygonName ?? Polygon.Unknown.Name, null, PolygonKind.Meta)
-                : new Polygon(
-                    p.PolygonId,
-                    p.PolygonName ?? "",
-                    ToPolygonRegion(p),
-                    p.MetaPolygon is > 0 ? PolygonKind.Meta : PolygonKind.Real))
+            .Select(ToPolygon)
             .ToList();
 
         if (!polygons.Any(p => p.IsUnknown))
@@ -95,6 +100,15 @@ internal sealed class ReferenceBook
 
         return polygons;
     }
+
+    public static Polygon ToPolygon(Entities.KiPolygon row)
+        => row.PolygonId == Polygon.UnknownId
+            ? new Polygon(row.PolygonId, row.PolygonName ?? Polygon.Unknown.Name, null, PolygonKind.Meta)
+            : new Polygon(
+                row.PolygonId,
+                row.PolygonName ?? "",
+                ToPolygonRegion(row),
+                row.MetaPolygon is > 0 ? PolygonKind.Meta : PolygonKind.Real);
 
     /// <summary>
     /// Субрегион полигона: 0 и <c>NULL</c> — «не задан» (значение по умолчанию в схеме, <c>intval</c> в
