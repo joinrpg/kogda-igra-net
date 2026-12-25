@@ -412,6 +412,41 @@ public class GameRepositoryTests(SeededDatabase db)
     }
 
     [Test]
+    public async Task YearStatisticsCountsSameAsPhp()
+    {
+        db.SkipIfUnavailable();
+
+        var years = await db.Games.GetYearStatistics(CancellationToken.None);
+
+        await Assert.That(years.Select(y => y.Year)).IsInOrder();
+
+        // В прошлом году есть отменённый конвент 916: событие, но не игра. Само число игр зависит от месяца
+        // запуска: дата игры 914 отсчитывается от сегодняшнего дня.
+        var lastYear = years.Single(y => y.Year == Year - 1);
+        await Assert.That(lastYear.TotalCount - lastYear.NotCancelledCount).IsEqualTo(1);
+        await Assert.That(lastYear.TotalCount - lastYear.RealGamesCount).IsEqualTo(1);
+        await Assert.That(lastYear.RealGamesNotCancelledCount).IsEqualTo(lastYear.RealGamesCount);
+
+        // В следующем году на странице две игры, третью добавляет SeededDatabase.
+        await Assert.That(years.Single(y => y.Year == Year + 1)).IsEqualTo(new YearStatistics(Year + 1, 3, 3, 3, 3));
+    }
+
+    [Test]
+    public async Task MasterGroupsAreDistinctAndPublic()
+    {
+        db.SkipIfUnavailable();
+
+        var groups = await db.Games.GetMasterGroups(CancellationToken.None);
+
+        await Assert.That(groups).Contains("МГ Невская");
+        await Assert.That(groups).HasDistinctItems();
+        await Assert.That(groups).DoesNotContain("");
+
+        // Группа есть только у игры 915, скрытой редактором.
+        await Assert.That(groups).DoesNotContain("МГ Тайная");
+    }
+
+    [Test]
     public async Task ChangedSinceSeesFreshUpdatesOnly()
     {
         db.SkipIfUnavailable();

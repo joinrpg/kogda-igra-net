@@ -6,7 +6,6 @@ namespace KogdaIgra.CompatTests;
 /// подзапросами по <c>ki_games</c> (<c>appcode/logic/stat.php</c>).
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(88)]
 public class StatisticsTests(SiteFixture site)
 {
     private async Task<string> GetStatisticsAsync()
@@ -48,6 +47,27 @@ public class StatisticsTests(SiteFixture site)
 
         // Год попадает в таблицу через ki_years_cache, который засеян фикстурами.
         await Assert.That(text).Contains(TestData.CurrentYear.ToString());
+    }
+
+    [Test]
+    public async Task RowsCountEventsAndGames()
+    {
+        site.SkipIfUnavailable();
+
+        var document = SiteResponse.Parse(await GetStatisticsAsync());
+        var rows = document.QuerySelectorAll("table tr")
+            .Select(tr => tr.QuerySelectorAll("td").Select(td => int.Parse(td.TextContent)).ToArray())
+            .Where(cells => cells.Length > 0)
+            .ToDictionary(cells => cells[0], cells => string.Join(" ", cells.Skip(1)));
+
+        // Следующий год: две игры, обе состоятся.
+        await Assert.That(rows[TestData.CurrentYear + 1]).IsEqualTo("2 2 0 2 2 0");
+
+        // Прошлый: отменён конвент — среди событий отмены есть, среди игр нет. Остальное зависит от месяца запуска.
+        var lastYear = rows[TestData.CurrentYear - 1].Split(' ').Select(int.Parse).ToArray();
+        await Assert.That(lastYear[1]).IsEqualTo(lastYear[0] - 1);
+        await Assert.That(lastYear[2]).IsEqualTo(100 / lastYear[0]);
+        await Assert.That(lastYear[5]).IsEqualTo(0);
     }
 
     [Test]

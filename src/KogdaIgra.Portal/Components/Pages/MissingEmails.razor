@@ -1,0 +1,31 @@
+@* Игры без почты мастеров — noemail/index.php. Тот же список, что в очереди /edit/problems/noemail/, но открыт всем. *@
+@page "/noemail"
+@page "/noemail/index.php"
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Problems
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Components.Calendar
+@inject IGameRepository GameRepository
+
+@{
+    if (games is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="Проблемные игры :: Нет e-mail">
+    <GameGrid Games="games" />
+</SitePage>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private IReadOnlyList<GameRow>? games;
+
+    protected override async Task OnInitializedAsync()
+        => games = await GameRepository.List(
+            new GameListQuery.Problems(new ProblemQueue(GameProblem.NoEmail, FutureOnly: false)),
+            HttpContext.RequestAborted);
+}

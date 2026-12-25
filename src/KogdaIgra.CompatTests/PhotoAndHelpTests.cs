@@ -219,7 +219,55 @@ public class PhotoAndHelpTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(88)]
+    public async Task ExcelExportFiltersByRegionAndHidesHiddenData()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = site.CreateClient();
+        var all = await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear}");
+        var byCode = await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear}&region_name=spb");
+        var byId = await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear}&region=2");
+
+        // Почта — текстом, но скрытая не выгружается.
+        await Assert.That(all).Contains("dragon@example.com");
+        await Assert.That(all).DoesNotContain("secret@example.com");
+
+        // Игра 915 скрыта редактором, она стоит в прошлом году рядом с обычной «МГ Прошлая».
+        var lastYear = await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear - 1}");
+        await Assert.That(lastYear).Contains("МГ Прошлая");
+        await Assert.That(lastYear).DoesNotContain("МГ Тайная");
+
+        foreach (var spb in new[] { byCode, byId })
+        {
+            await Assert.That(spb).Contains(TestData.SaintPetersburgGameName);
+            await Assert.That(spb).DoesNotContain(TestData.ActiveGameName);
+        }
+    }
+
+    /// <summary>Редактор выгружает и скрытые игры (на сером фоне), и скрытую почту; прочие вошедшие — нет.</summary>
+    [Test]
+    [Arguments(TestData.ModeratorUserId, true)]
+    [Arguments(TestData.PlainUserId, false)]
+    public async Task OnlyEditorExportsHiddenDataToExcel(int userId, bool isEditor)
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(userId);
+        var currentYear = await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear}");
+        var previousYear = SiteResponse.Parse(
+            await client.GetStringAsync($"/data/export/excel/?year={TestData.CurrentYear - 1}"));
+
+        await Assert.That(currentYear).Contains("dragon@example.com");
+        await Assert.That(currentYear.Contains("secret@example.com")).IsEqualTo(isEditor);
+        await Assert.That(previousYear.Body!.TextContent).Contains("МГ Прошлая");
+
+        var hiddenRow = previousYear.QuerySelectorAll("#calendar tr")
+            .SingleOrDefault(row => row.TextContent.Contains(TestData.HiddenGameName));
+        await Assert.That(hiddenRow is not null).IsEqualTo(isEditor);
+        await Assert.That(hiddenRow?.GetAttribute("style")).IsEqualTo(isEditor ? "background-color: #C0C0C0" : null);
+    }
+
+    [Test]
     public async Task ExcelExportReturnsSpreadsheetAttachment()
     {
         site.SkipIfUnavailable();
@@ -243,7 +291,6 @@ public class PhotoAndHelpTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(88)]
     public async Task ExcelExportRejectsInvalidYear()
     {
         site.SkipIfUnavailable();

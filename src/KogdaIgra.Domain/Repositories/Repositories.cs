@@ -47,6 +47,15 @@ public interface IGameRepository
     /// </summary>
     Task<IReadOnlyList<int>> GetYears(MacroRegion? region, CancellationToken ct);
 
+    /// <summary>Статистика по годам, в которых есть опубликованные игры, по возрастанию года.</summary>
+    Task<IReadOnlyList<YearStatistics>> GetYearStatistics(CancellationToken ct);
+
+    /// <summary>
+    /// Мастерские группы опубликованных игр по алфавиту и без повторов (<c>get_mg_list</c>). Группы игр, скрытых
+    /// редактором, не выдаются.
+    /// </summary>
+    Task<IReadOnlyList<string>> GetMasterGroups(CancellationToken ct);
+
     /// <summary>
     /// Изменённые после <paramref name="since"/> игры для API (<c>get_games_by_timestamp</c>):
     /// id, состояние модерации или редирект и время последнего изменения. Даты здесь не нужны, поэтому

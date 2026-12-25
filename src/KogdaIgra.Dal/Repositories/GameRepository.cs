@@ -121,6 +121,45 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
             .Order()];
     }
 
+    public async Task<IReadOnlyList<YearStatistics>> GetYearStatistics(CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        var realGameTypes = (await ReferenceBook.Load(context, ct)).GameTypes.Where(t => t.IsRealGame).Select(t => t.Id).ToHashSet();
+
+        // Как в get_full_statistics, считаются все даты игры, в том числе прежние.
+        var groups = await context.GameDates.AsNoTracking()
+            .Where(d => d.Begin != null && d.Game!.DeletedFlag == 0)
+            .GroupBy(d => new { d.Begin!.Value.Year, d.Game!.Status, d.Game.Type })
+            .Select(g => new { g.Key.Year, g.Key.Status, g.Key.Type, Count = g.Count() })
+            .ToListAsync(ct);
+
+        return [.. groups
+            .Select(g => (
+                g.Year,
+                g.Count,
+                IsGood: g.Status is { } status && GoodStatuses.Contains(status),
+                IsReal: g.Type is { } type && realGameTypes.Contains(type)))
+            .GroupBy(g => g.Year)
+            .OrderBy(year => year.Key)
+            .Select(year => new YearStatistics(
+                year.Key,
+                year.Sum(g => g.Count),
+                year.Where(g => g.IsGood).Sum(g => g.Count),
+                year.Where(g => g.IsReal).Sum(g => g.Count),
+                year.Where(g => g.IsReal && g.IsGood).Sum(g => g.Count)))];
+    }
+
+    public async Task<IReadOnlyList<string>> GetMasterGroups(CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        return await context.Games
+            .Where(g => g.DeletedFlag == 0 && (g.ShowFlags ?? 0) == 0 && g.Mg != null && g.Mg.Trim() != "")
+            .Select(g => g.Mg!.Trim())
+            .Distinct()
+            .OrderBy(name => name)
+            .ToListAsync(ct);
+    }
+
     public async Task<IReadOnlyList<(KogdaIgraIdentification Id, GameLookup<GameModeration> State, DateTimeOffset UpdatedAt)>> GetChangedSince(
         DateTimeOffset since,
         CancellationToken ct)
