@@ -33,12 +33,6 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
 
     public async Task<GameLookup<GameCard>> GetCard(KogdaIgraIdentification id, bool includeHistory, CancellationToken ct)
     {
-        if (includeHistory)
-        {
-            // История — лента журнала по игре; появится вместе с IUpdateLogRepository.
-            throw new NotImplementedException("История изменений игры пока не реализована");
-        }
-
         await using var context = await contextFactory.CreateDbContextAsync(ct);
         switch (await LoadGame(context, id, ct))
         {
@@ -65,7 +59,7 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
                     reviews,
                     photos,
                     intersections,
-                    []));
+                    includeHistory ? await context.LoadFeed(context.Updates.Where(u => u.GameId == id), ct) : []));
             default:
                 throw new UnreachableException();
         }

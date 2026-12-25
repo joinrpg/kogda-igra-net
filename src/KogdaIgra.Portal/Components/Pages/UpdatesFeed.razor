@@ -1,0 +1,131 @@
+@* Ленты изменений — lenta/*/index.php. *@
+@page "/lenta/{Kind}"
+@page "/lenta/{Kind}/index.php"
+@page "/lenta/user/{RouteUserId:int:min(0)}"
+@page "/lenta/ip/{RouteIp}"
+@page "/lenta/ip/index.php"
+@using System.Net
+@using System.Net.Sockets
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Ids
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
+@using KogdaIgra.Portal.Components.Journal
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize(Policy = nameof(Privilege.EditGames))]
+@inject CurrentUser CurrentUser
+@inject IUpdateLogRepository UpdateLog
+@inject IUserRepository Users
+@inject NavigationManager Navigation
+
+@{
+    // Ещё загружается, либо ответ — редирект или 404.
+    if (items is null)
+    {
+        return;
+    }
+}
+
+@* У ленты по IP заголовок обычный, у остальных — без «КогдаИгра: »: так в PHP. *@
+<SitePage Title="@title" BrowserTitle="@(ipAddress is null ? title : null)">
+    @if (note is not null)
+    {
+        <p>@note</p>
+    }
+    <table>
+        @foreach (var item in items)
+        {
+            <UpdateLine Item="item" ShowIpAddress="ipAddress is null" />
+        }
+    </table>
+</SitePage>
+
+@code {
+    [Parameter]
+    public string? Kind { get; set; }
+
+    [Parameter]
+    public int? RouteUserId { get; set; }
+
+    [Parameter]
+    public string? RouteIp { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")]
+    private string? QueryUserId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ip")]
+    private string? QueryIp { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private string title = "";
+    private string? note;
+    private string? ipAddress;
+    private IReadOnlyList<UpdateFeedItem>? items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var ct = HttpContext.RequestAborted;
+        var me = (await CurrentUser.Get())!.Id;
+        UpdateFeedQuery query;
+        switch (GetKind())
+        {
+            case "internal":
+                (title, query) = ("Лента изменений :: Внутреняя", new UpdateFeedQuery.All());
+                break;
+            case "patrol":
+                (title, query) = ("Лента изменений :: Патруль", new UpdateFeedQuery.AllExceptUser(me));
+                note = "В этот список включаются все изменения, кроме тех, которые совершили вы.";
+                break;
+            case "photo":
+                (title, query) = ("Лента изменений :: Фотоотчеты", new UpdateFeedQuery.Photos(ExcludedUser: null));
+                note = "В этот список включаются все изменения по фотоотчетам.";
+                break;
+            case "photo-patrol":
+                (title, query) = ("Лента изменений :: Фотоотчеты — Патруль", new UpdateFeedQuery.Photos(me));
+                note = "В этот список включаются все изменения по фотоотчетам, кроме тех, которые совершили вы.";
+                break;
+            case "polygon":
+                (title, query) = ("Лента изменений :: Полигоны", new UpdateFeedQuery.Polygons());
+                break;
+            case "user":
+                if ((RouteUserId ?? (int.TryParse(QueryUserId, out var queryId) ? queryId : 0)) is not (> 0 and var id))
+                {
+                    HttpContext.Response.Redirect("/");
+                    return;
+                }
+
+                var userId = new SiteUserIdentification(id);
+                title = $"Лента изменений {(await Users.Get(userId, ct))?.Username}";
+                query = new UpdateFeedQuery.ByUser(userId);
+                break;
+            case "ip":
+                ipAddress = RouteIp ?? QueryIp;
+                if (!IsIpAddress(ipAddress))
+                {
+                    HttpContext.Response.Redirect("/");
+                    return;
+                }
+
+                (title, query) = ($"Лента {ipAddress}", new UpdateFeedQuery.ByIpAddress(ipAddress!));
+                break;
+            default:
+                Navigation.NotFound();
+                return;
+        }
+
+        items = await UpdateLog.GetFeed(query, ct);
+    }
+
+    /// <summary>Как <c>FILTER_VALIDATE_IP</c>: сокращённая запись IPv4 («1» вместо «0.0.0.1») — не адрес.</summary>
+    private static bool IsIpAddress(string? text)
+        => IPAddress.TryParse(text, out var address)
+            && (address.AddressFamily == AddressFamily.InterNetworkV6 || $"{address}" == text);
+
+    /// <summary>У адресов <c>/lenta/user/…</c> и <c>/lenta/ip/…</c> вид ленты записан в самом маршруте.</summary>
+    private string? GetKind()
+        => Kind?.ToLowerInvariant()
+            ?? (RouteUserId is not null ? "user" : "ip");
+}

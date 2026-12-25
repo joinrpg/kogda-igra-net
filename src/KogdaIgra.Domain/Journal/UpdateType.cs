@@ -85,23 +85,6 @@ public static class UpdateTypeRules
 
         /// <summary><c>update_type_game_flag</c>.</summary>
         public bool IsGameEvent => type is not (UpdateType.NewsAdded or UpdateType.AuthorLinkedToUser) && !type.IsPolygonEvent;
-
-        /// <summary><c>advertise_update_flag</c> — событие анонсируется в публичной ленте «что нового».</summary>
-        public bool IsAdvertised => type is UpdateType.GameAdded or UpdateType.NewsAdded or UpdateType.ReviewAdded
-            or UpdateType.PhotoAdded or UpdateType.GameApproved;
-
-        /// <summary>
-        /// Шаблон текста для публичной ленты (<c>update_type_user_text</c>) с подстановками
-        /// <c>%game%</c>, <c>%review_link%</c>, <c>%photo%</c>, <c>%updated_user%</c>.
-        /// </summary>
-        public string? PublicFeedTemplate => type switch
-        {
-            UpdateType.GameAdded or UpdateType.GameApproved => "игра %game%",
-            UpdateType.NewsAdded => "на сайте:",
-            UpdateType.ReviewAdded => "%review_link% на игру %game% от %updated_user%",
-            UpdateType.PhotoAdded => "%photo% к игре %game% от %updated_user%",
-            _ => null,
-        };
     }
 }
 #pragma warning restore CS0618

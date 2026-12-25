@@ -28,12 +28,16 @@
   регистра; одна почта у двух учёток — `InvalidDataException`, а не выбор наугад.
   Учётка без имени — тоже `InvalidDataException`, в том числе в `GetAll`.
   `SignIn` — вход: находит учётку по почте или создаёт её и пишет `lastvisit`.
-- `IGameRepository` — чтение: `GetGame`, `GetCard` (без истории), `List` по всем `GameListQuery`,
+- `IGameRepository` — чтение: `GetGame`, `GetCard` (с историей изменений — по запросу), `List` по всем `GameListQuery`,
   `FindByAllrpgEvent`, `GetYears`, `GetChangedSince`.
 
-Запись (`Add`, `Save`, `SaveMerge`, `UpdateVkLikes`, полигоны), история в карточке и остальные репозитории
-бросают `NotImplementedException` или ещё не написаны. Их делает следующий шаг вместе с журналом,
-`ki_years_cache` и денормализованными счётчиками.
+- `IUpdateLogRepository` — `GetFeed`: все ленты `/lenta/*`. `GetEditorStatistics` — вместе с панелью управления (#92).
+- Запись в журнал — `JournalQueries.WriteUpdates`: общая для всех репозиториев, повтор за 15 минут обновляет
+  время прежней записи. Вызывать в одной транзакции с самим изменением.
+
+Остальная запись (`Add`, `Save`, `SaveMerge`, `UpdateVkLikes`, полигоны, рецензии, фото) бросает
+`NotImplementedException` или ещё не написана: её делает раздел, которому она нужна, вместе с `ki_years_cache`
+и денормализованными счётчиками.
 
 ## Правила чтения
 

@@ -15,7 +15,7 @@ internal class KiUpdate
     public long? KiUpdateTypeId { get; set; }
 
     [Column("user_id")]
-    public long? UserId { get; set; }
+    public SiteUserIdentification? UserId { get; set; }
 
     [Column("update_date")]
     public DateTimeOffset? UpdateDate { get; set; }

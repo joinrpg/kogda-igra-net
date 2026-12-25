@@ -4,6 +4,7 @@ using KogdaIgra.Domain.Geography;
 using KogdaIgra.Domain.Journal;
 using KogdaIgra.Domain.Media;
 using KogdaIgra.Domain.Reviews;
+using KogdaIgra.Domain.Suggestions;
 using KogdaIgra.Domain.Users;
 
 namespace KogdaIgra.Domain.Calendar;
@@ -21,7 +22,7 @@ public sealed record ReviewView(Review Review, ResolvedAuthor Author);
 public sealed record PhotoView(Photo Photo, ResolvedAuthor Author);
 
 /// <summary>
-/// Строка грида: календарь, очереди проблем, поиск, удалённые, на модерации, пересечения, ленты.
+/// Строка грида: календарь, очереди проблем, поиск, удалённые, на модерации, пересечения.
 /// Узкая проекция (вопрос 44): только то, что показывают <c>Calendar::write_calendar</c> и его наследник
 /// <c>BestCalendar</c> (колонка «Лайки»), а не весь агрегат — без расписания, комментария редактора, связи
 /// с allrpg.info и состояния модерации.
@@ -41,7 +42,7 @@ public sealed record PhotoView(Photo Photo, ResolvedAuthor Author);
 /// </remarks>
 /// <param name="Date">
 /// Дата этой строки. <see langword="null"/> — у записи нет дат: слитая игра (<c>do_game_merge</c> переносит
-/// все даты основной) в списке удалённых и в лентах, где PHP подключает даты через <c>LEFT JOIN</c>.
+/// все даты основной) в списке удалённых, где PHP подключает даты через <c>LEFT JOIN</c>.
 /// </param>
 /// <param name="IsCurrentDate">
 /// <c>order = 0</c>; иначе — прежняя дата перенесённой игры. Для строки без даты (<c>order</c> — <c>NULL</c>)
@@ -140,12 +141,22 @@ public sealed record GameCard(
 /// <param name="Game">Игра, к которой относится событие (напрямую или через фото/рецензию).</param>
 /// <param name="AffectedUserName">Пользователь-объект события или автор рецензии.</param>
 /// <param name="PolygonName">Название полигона — для событий о полигонах.</param>
+/// <param name="Review">Где лежит текст рецензии — для событий о рецензиях.</param>
+/// <param name="Suggestion">Ссылка на анонс, которую оставил посетитель.</param>
 public sealed record UpdateFeedItem(
     UpdateLogEntry Entry,
     string? ActorName,
-    GameRow? Game,
+    UpdateFeedGame? Game,
     string? AffectedUserName,
-    string? PolygonName);
+    string? PolygonName,
+    ReviewLocation? Review,
+    GameSuggestionSource? Suggestion);
+
+/// <summary>
+/// Игра в строке ленты. Не <see cref="GameRow"/>: лента показывает и слитые игры, и игры без справочных данных
+/// (<c>LEFT JOIN</c>), а нужна ей только ссылка с названием.
+/// </summary>
+public sealed record UpdateFeedGame(KogdaIgraIdentification Id, string Name);
 
 /// <summary>Пользователь с его правами — строка грида <c>/edit/users/</c>.</summary>
 public sealed record UserListItem(SiteUser User, int RecentUpdateCount, int RecentNewGamesCount);

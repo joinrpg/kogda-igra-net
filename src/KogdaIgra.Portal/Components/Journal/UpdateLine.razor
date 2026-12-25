@@ -1,0 +1,65 @@
+@* Строка журнала — write_update_line_with_ip из appcode/show_updates.php. *@
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Journal
+@using KogdaIgra.Domain.Suggestions
+@using KogdaIgra.Portal.Components.Calendar
+@using KogdaIgra.Portal.Components.Games
+
+@* Пробелы между частями строки — явные, строками: пробелы разметки по краям блоков Razor выбрасывает. *@
+<tr>
+    <td colspan="1">
+        @($"{CalendarText.FormatMoment(Item.Entry.Timestamp)} ")
+        @if (Item.ActorName is not null)
+        {
+            <UserLink Username="@Item.ActorName" />
+        }
+        else
+        {
+            <text>Аноним</text>
+        }
+        @if (ShowIpAddress && Item.Entry.Actor is Actor.Anonymous({ } ip))
+        {
+            <text> (@ip<a href="/lenta/ip/@ip">?</a>)</text>
+        }
+        <text>: @Item.Entry.Type.DisplayName</text>
+        @if (Item.Entry.Type.IsPolygonEvent)
+        {
+            @($" {Item.PolygonName}")
+        }
+        @if (Item.Game is { } game)
+        {
+            <text> «<a href="/game/@game.Id.Value/">@game.Name</a>»</text>
+        }
+        @if (Item.AffectedUserName is not null)
+        {
+            @(" ")
+            <UserLink Username="@Item.AffectedUserName" />
+        }
+        @if (Item.Entry.Type.IsReviewEvent && Item.Review is { Href.Length: > 0 } review)
+        {
+            <text> [<ExternalLink Href="@review.Href" Text="Текст рецензии" />]</text>
+        }
+        @switch (Item.Suggestion)
+        {
+            case GameSuggestionSource.Link(var uri):
+                @(" ")
+                <ExternalLink Href="@ExternalAddress.WithScheme(uri)" Text="@uri" />
+                break;
+            case GameSuggestionSource.AllrpgEvent(var eventId):
+                var allrpgLink = $"http://inf.allrpg.info/events/{eventId.Value}/";
+                @(" ")
+                <a href="@allrpgLink">@allrpgLink</a>
+                break;
+        }
+        @($" {Item.Entry.Message}")
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired]
+    public UpdateFeedItem Item { get; set; } = null!;
+
+    /// <summary>В ленте по IP адрес уже в заголовке.</summary>
+    [Parameter]
+    public bool ShowIpAddress { get; set; } = true;
+}

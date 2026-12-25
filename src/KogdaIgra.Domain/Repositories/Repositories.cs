@@ -174,9 +174,6 @@ public closed record UpdateFeedQuery
     public sealed record AllExceptUser(SiteUserIdentification UserId) : UpdateFeedQuery;
 
     public sealed record ByIpAddress(string IpAddress) : UpdateFeedQuery;
-
-    /// <summary>Публичный блок «что нового»: анонсируемые события за две недели, до трёх штук.</summary>
-    public sealed record Advertised : UpdateFeedQuery;
 }
 
 public interface ISuggestionRepository

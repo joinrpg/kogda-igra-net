@@ -29,8 +29,9 @@ public class AddGameApiTests(SiteFixture site)
         }
     }
 
+    /// <summary>Очередь — необработанные ссылки; обработанные в засеве есть, на них ссылается журнал.</summary>
     private async Task<long> QueueLengthAsync(string where)
-        => await Database.CountAsync(site.ConnectionString, "ki_add_uri", where);
+        => await Database.CountAsync(site.ConnectionString, "ki_add_uri", $"resolved = 0 AND {where}");
 
     [Test]
     public async Task AutomatedRequestReportsOkAndQueuesUri()
