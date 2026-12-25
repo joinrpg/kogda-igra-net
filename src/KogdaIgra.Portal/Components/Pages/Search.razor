@@ -4,7 +4,9 @@
 @page "/find/{**RouteText}"
 @using KogdaIgra.Domain.Calendar
 @using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Portal.Auth
 @using KogdaIgra.Portal.Components.Calendar
+@inject CurrentUser CurrentUser
 @inject IGameRepository GameRepository
 @inject NavigationManager Navigation
 
@@ -50,6 +52,9 @@
             text = SearchEndpoints.Normalize(QueryText);
         }
 
-        games = await GameRepository.List(new GameListQuery.Search(text), HttpContext.RequestAborted);
+        var viewer = await CurrentUser.GetViewer();
+        games = await GameRepository.List(
+            new GameListQuery.Search(text, IncludeHiddenEmail: viewer.IsGameEditor),
+            HttpContext.RequestAborted);
     }
 }

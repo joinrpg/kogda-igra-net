@@ -273,7 +273,9 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
                 null),
             GameListQuery.PendingModeration => (ByDateDescending(AllDatesOrNone(context).Where(x => x.Game.DeletedFlag == -1)), null),
             GameListQuery.Deleted => (ByDateDescending(AllDatesOrNone(context).Where(x => x.Game.DeletedFlag == 1)), null),
-            GameListQuery.Search(var text) => (ByDateDescending(Search(context, text)), null),
+            GameListQuery.Search(var text, var includeHiddenEmail) => (
+                ByDateDescending(Search(context, text, includeHiddenEmail)),
+                null),
             GameListQuery.IntersectingWith(var gameId) => (IntersectingWith(context, gameId), null),
             GameListQuery.WithReviews => (
                 ByDateDescending(CurrentDates(context).Where(IsPublished).Where(IsNotCancelled).Where(x => x.Game.ReviewCount > 0)),
@@ -368,16 +370,17 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
 
     /// <summary><c>get_search</c>: подстрока без учёта регистра.</summary>
     /// <remarks>
-    /// По скрытой почте не ищем, в отличие от PHP: иначе её можно подобрать по буквам — игра то находится, то нет.
+    /// По скрытой почте ищем только редакторам, в отличие от PHP: иначе её можно подобрать по буквам — игра то
+    /// находится, то нет.
     /// </remarks>
-    private static IQueryable<GameDateRow> Search(KogdaIgraDbContext context, string text)
+    private static IQueryable<GameDateRow> Search(KogdaIgraDbContext context, string text, bool includeHiddenEmail)
     {
         var pattern = $"%{EscapePattern(text)}%";
         return CurrentDates(context)
             .Where(IsPublished)
             .Where(x => EF.Functions.ILike(x.Game.Name!, pattern, PatternEscape)
                 || EF.Functions.ILike(x.Game.Mg!, pattern, PatternEscape)
-                || ((x.Game.HideEmail ?? 0) == 0 && EF.Functions.ILike(x.Game.Email!, pattern, PatternEscape))
+                || ((includeHiddenEmail || (x.Game.HideEmail ?? 0) == 0) && EF.Functions.ILike(x.Game.Email!, pattern, PatternEscape))
                 || context.Polygons.Any(p => p.PolygonId == x.Game.Polygon && EF.Functions.ILike(p.PolygonName!, pattern, PatternEscape))
                 || EF.Functions.ILike(x.Game.Uri!, pattern, PatternEscape)
                 || EF.Functions.ILike(x.Game.LjComm!, pattern, PatternEscape)

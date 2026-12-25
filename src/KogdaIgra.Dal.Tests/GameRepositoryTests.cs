@@ -263,10 +263,12 @@ public class GameRepositoryTests(SeededDatabase db)
 
         var visible = await List(new GameListQuery.Search("dragon@"));
         var hidden = await List(new GameListQuery.Search("secret@"));
+        var hiddenForEditor = await List(new GameListQuery.Search("secret@", IncludeHiddenEmail: true));
 
         // Почта «secret@example.com» есть у двух игр: у 904 она скрыта, у 915 — нет (там скрыта сама игра).
         await Assert.That(visible.Select(r => r.Id.Value)).IsEquivalentTo([TestData.Games.Active]);
         await Assert.That(hidden.Select(r => r.Id.Value)).IsEquivalentTo([915]);
+        await Assert.That(hiddenForEditor.Select(r => r.Id.Value)).IsEquivalentTo([TestData.Games.WithHiddenEmail, 915]);
     }
 
     [Test]
