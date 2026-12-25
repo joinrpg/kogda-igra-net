@@ -18,7 +18,7 @@
 
 | Где | PHP | Порт | Issue | Тесты |
 |---|---|---|---|---|
-| `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | рабочая интеграция | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint`, `AllrpgApiTests` (кроме `ExistingLinksStillWorkForOtherEndpoints`) |
+| `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | поиск игры по событию работает; привязка (`update-allrpg.php`) пишет в базу и появится в [#110](https://github.com/joinrpg/kogda-igra-net/issues/110), до этого — 404 | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint`, `AllrpgApiTests` (кроме `ExistingLinksStillWorkForOtherEndpoints`) |
 | Фото на странице игры | картинка — `/photo/preview/<id>`, адрес отвечает 404: обработчика нет | картинка берётся прямо по ссылке на фото, `/photo/preview/` нет. Если по ссылке альбом, картинки не будет | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
 | `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests.AnyUsefulParameterCausesServerError` |
 | `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
@@ -77,6 +77,16 @@
 | `/api/search-suggest/`: скрытые редактором игры | подсказываются | не подсказываются | `SuggestionsSkipHiddenGames` |
 | HTML-теги в запросе (`дракон<i>`) | вырезаются до поиска (`strip_tags`) | ищутся как текст | нет |
 | `/find/a%2Fb` (косая черта в запросе) | 404 от Apache | поиск по «a/b» | нет |
+
+## JSON API
+
+| Где | PHP | Порт | Тесты |
+|---|---|---|---|
+| `/api/game/<id>` слитой записи | `{}` — запись без дат не находится, хотя описание API обещает перенаправление | `{"id":…, "redirect_id":"…"}`, как в описании и в `/api/changed/` | `GameApiTests.MergedGameIsNotFound` |
+| `time` у игр с длительностью 0 ([#161](https://github.com/joinrpg/kogda-igra/issues/161)) | `0`; пакет `KogdaIgraClient` такую игру отбрасывает, и joinrpg.ru помечает её удалённой | `1` — игра однодневная, joinrpg.ru при следующем обновлении увидит её обычной | нет |
+| `uri` и соцсети | как в базе, с лишними пробелами; пустая соцсеть — `null` или `""` | без пробелов по краям; пустая соцсеть — всегда `null` | нет |
+| `email`, непохожая на почту | как в базе | `""` | нет |
+| `/api/game/` | 403 от Apache | 404 | нет |
 
 ## Безопасность
 

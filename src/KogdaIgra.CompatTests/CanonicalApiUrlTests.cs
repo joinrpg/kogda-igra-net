@@ -9,7 +9,6 @@ namespace KogdaIgra.CompatTests;
 /// здесь проверяется маршрутизация к нему.
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(87)]
 public class CanonicalApiUrlTests(SiteFixture site)
 {
     private async Task<JsonElement> GetJsonAsync(string url)

@@ -3,6 +3,7 @@ using System.Text.Unicode;
 using JoinRpg.Common.WebInfrastructure;
 using KogdaIgra.Dal;
 using KogdaIgra.Portal;
+using KogdaIgra.Portal.Api;
 using KogdaIgra.Portal.Components;
 using KogdaIgra.Portal.Components.Layout;
 
@@ -58,6 +59,7 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>();
 app.MapLegacyUrls();
 app.MapSearch();
+app.MapApi();
 app.MapJoinHealthChecks();
 
 // Без этого POST на неизвестный адрес получает 405, а не 404.
