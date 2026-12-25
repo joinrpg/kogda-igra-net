@@ -16,6 +16,7 @@
   </Folder>
   <Project Path="src/KogdaIgra.Dal/KogdaIgra.Dal.csproj" />
   <Project Path="src/KogdaIgra.Domain/KogdaIgra.Domain.csproj" />
+  <Project Path="src/KogdaIgra.Migrator/KogdaIgra.Migrator.csproj" />
   <Project Path="src/KogdaIgra.Portal/KogdaIgra.Portal.csproj" />
   <Folder Name="/Tests/">
     <Project Path="src/KogdaIgra.CompatTests/KogdaIgra.CompatTests.csproj" />

@@ -9,6 +9,7 @@
          JoinRpg.Common.*: EntityFrameworkCore тянет PrimitiveTypes своей версии, а версии PrimitiveTypes
          и его генератора должны совпадать. -->
     <PropertyGroup>
+        <EntityFrameworkCorePackagesVersion>11.0.1</EntityFrameworkCorePackagesVersion>
         <JoinRpgCommonPackagesVersion>2026.9.919</JoinRpgCommonPackagesVersion>
         <TestcontainersPackagesVersion>4.17.0</TestcontainersPackagesVersion>
     </PropertyGroup>
@@ -19,7 +20,11 @@
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EntityFrameworkCorePackagesVersion)" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EntityFrameworkCorePackagesVersion)" />
         <PackageVersion Include="Npgsql" Version="11.0.0" />
+        <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
         <PackageVersion Include="Testcontainers" Version="$(TestcontainersPackagesVersion)" />
         <PackageVersion Include="Testcontainers.PostgreSql" Version="$(TestcontainersPackagesVersion)" />
         <PackageVersion Include="TUnit" Version="1.95.10" />

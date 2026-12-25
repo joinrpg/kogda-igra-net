@@ -8,6 +8,12 @@
     <PackageReference Include="JoinRpg.Common.EntityFrameworkCore" />
     <!-- ADR 0003: PrimitiveTypes объявляется явно, а не приезжает транзитивно -->
     <PackageReference Include="JoinRpg.Common.PrimitiveTypes" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" />
+    <!-- OpenIddict тянет 10.0.2 с уязвимостью GHSA-jhxf-6qff-p2jg; убрать, когда он обновит зависимость -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" ExcludeAssets="compile" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <!-- Только для dotnet ef migrations -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\KogdaIgra.Domain\KogdaIgra.Domain.csproj" />

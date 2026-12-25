@@ -250,8 +250,8 @@ COMPAT_TARGET=dotnet dotnet test --project src/KogdaIgra.CompatTests/KogdaIgra.C
 
 ### Вход через JoinRPG — подменяется целиком
 
-С OAuth повезло: адрес сервера берётся из `JOINRPG_ID_BASE`, а идентификатор и секрет
-клиента — из `JOINRPG_CLIENT_ID` и `JOINRPG_CLIENT_SECRET`. Значит сервер можно увести
+С OAuth повезло: адрес сервера берётся из `JOINRPG_ID_BASE` (у порта — `JoinRpgOidc:Issuer`), а идентификатор
+и секрет клиента — из `JOINRPG_CLIENT_ID` и `JOINRPG_CLIENT_SECRET`. Значит сервер можно увести
 на **обычный HTTP**, и сертификат не нужен вовсе.
 
 Харнесс поднимает поддельный сервер (`oidc-mock/`) в той же сети под именем
@@ -263,7 +263,10 @@ COMPAT_TARGET=dotnet dotnet test --project src/KogdaIgra.CompatTests/KogdaIgra.C
 
 Адрес почты кодируется прямо в authorization code, поэтому тест управляет исходом,
 не договариваясь с сервером отдельно. Особые значения `deny-token` и `deny-email`
-изображают отказ на каждом из двух шагов обмена.
+изображают отказ на каждом из двух шагов обмена, `unverified:<почта>` — неподтверждённый адрес.
+
+Порту этого мало: OpenIddict читает описание сервера и ключи и проверяет подпись `id_token` и `nonce` в нём.
+Мок всё это отдаёт, а `nonce` тест передаёт ему в том же authorization code: `<почта>~<nonce>`. PHP `nonce` не шлёт.
 
 Грабли: Apache **не пробрасывает заголовок `Authorization`** в PHP. Без строки
 `RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]` в `.htaccess`

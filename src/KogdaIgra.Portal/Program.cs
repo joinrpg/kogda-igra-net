@@ -20,7 +20,7 @@ builder.AddJoinWebPlatform(
 
 builder.Services.AddKogdaIgraDal(builder.Configuration, builder.Environment);
 
-builder.Services.AddSiteAuth();
+builder.AddSiteAuth();
 
 builder.Services.AddOptions<SiteOptions>().BindConfiguration("Site");
 builder.Services.AddMemoryCache();
