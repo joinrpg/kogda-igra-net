@@ -1,4 +1,5 @@
 using KogdaIgra.Domain.Geography;
+using KogdaIgra.Domain.Journal;
 
 namespace KogdaIgra.Dal.Tests;
 
@@ -82,4 +83,46 @@ public class GeographyRepositoryTests(SeededDatabase db)
         await Assert.That(convention.IsRealGame).IsFalse();
         await Assert.That(types.Single(t => t.Id == new GameTypeIdentification(1)).IsRealGame).IsTrue();
     }
+
+    /// <summary>PHP удаляет и такие: проверка есть только в кнопке на странице.</summary>
+    [Test]
+    public async Task PolygonWithGamesAndMetaPolygonAreNotDeleted()
+    {
+        db.SkipIfUnavailable();
+
+        await Assert.That(await Delete(TestData.PolygonWithGames)).IsEqualTo(PolygonDeletion.HasGames);
+
+        // 902 — мета-полигон с игрой: если бы его не отсеивали, ответом было бы HasGames.
+        await Assert.That(await Delete(902)).IsEqualTo(PolygonDeletion.NotFound);
+        await Assert.That(await db.Geography.UpdatePolygon(
+            new PolygonIdentification(902), "Известен", (Region)1, Editor, CancellationToken.None)).IsFalse();
+
+        Task<PolygonDeletion> Delete(int id) => db.Geography.DeletePolygon(new PolygonIdentification(id), Editor, CancellationToken.None);
+    }
+
+    /// <summary>У субрегионов Казахстана нет макрорегиона в <c>ki_regions</c>: PHP их не показывает (INNER JOIN).</summary>
+    [Test]
+    public async Task RegionsWithoutMacroRegionAreNotSelectable()
+    {
+        db.SkipIfUnavailable();
+
+        var regions = await db.Geography.GetRegions(CancellationToken.None);
+
+        await Assert.That(regions).IsNotEmpty();
+        await Assert.That(regions.Select(r => (int)r.Id)).DoesNotContain(114);
+    }
+
+    [Test]
+    public async Task PolygonWithoutRegionIsListedForEditing()
+    {
+        db.SkipIfUnavailable();
+
+        var item = (await db.Geography.GetPolygonsForEditing(CancellationToken.None))
+            .Single(p => p.Polygon.Id.Value == SeededDatabase.PolygonWithoutRegionId);
+
+        await Assert.That(item.Polygon.Region).IsNull();
+        await Assert.That(item.HasGames).IsTrue();
+    }
+
+    private static readonly Actor Editor = new Actor.User(new SiteUserIdentification(TestData.PolygonEditorUserId));
 }
