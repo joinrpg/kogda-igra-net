@@ -367,6 +367,9 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
     }
 
     /// <summary><c>get_search</c>: подстрока без учёта регистра.</summary>
+    /// <remarks>
+    /// По скрытой почте не ищем, в отличие от PHP: иначе её можно подобрать по буквам — игра то находится, то нет.
+    /// </remarks>
     private static IQueryable<GameDateRow> Search(KogdaIgraDbContext context, string text)
     {
         var pattern = $"%{EscapePattern(text)}%";
@@ -374,7 +377,7 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
             .Where(IsPublished)
             .Where(x => EF.Functions.ILike(x.Game.Name!, pattern, PatternEscape)
                 || EF.Functions.ILike(x.Game.Mg!, pattern, PatternEscape)
-                || EF.Functions.ILike(x.Game.Email!, pattern, PatternEscape)
+                || ((x.Game.HideEmail ?? 0) == 0 && EF.Functions.ILike(x.Game.Email!, pattern, PatternEscape))
                 || context.Polygons.Any(p => p.PolygonId == x.Game.Polygon && EF.Functions.ILike(p.PolygonName!, pattern, PatternEscape))
                 || EF.Functions.ILike(x.Game.Uri!, pattern, PatternEscape)
                 || EF.Functions.ILike(x.Game.LjComm!, pattern, PatternEscape)
