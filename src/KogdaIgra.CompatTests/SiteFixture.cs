@@ -1,3 +1,4 @@
+using System.Net;
 using TUnit.Core.Interfaces;
 
 namespace KogdaIgra.CompatTests;
@@ -85,9 +86,13 @@ public sealed class SiteFixture : IAsyncInitializer, IAsyncDisposable
     {
         var cookie = await (site ?? throw NotStarted()).CreateSessionCookieAsync(userId, cancellationToken);
 
-        var client = CreateClient(followRedirects);
-        client.DefaultRequestHeaders.Add("Cookie", cookie);
-        return client;
+        // Не заголовком: сайт должен суметь убрать cookie, иначе на порте не проверить выход.
+        var cookies = new CookieContainer();
+        cookies.SetCookies(BaseUrl, cookie);
+        return new HttpClient(new HttpClientHandler { AllowAutoRedirect = followRedirects, CookieContainer = cookies })
+        {
+            BaseAddress = BaseUrl,
+        };
     }
 
     /// <summary>Приводит БД к чистому, заранее засеянному состоянию. Для write-тестов.</summary>

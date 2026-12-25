@@ -1,4 +1,5 @@
-@* Страница игры — game/index.php. id из строки запроса понимает только полный адрес, /game/?id=… — нет. *@
+@* Страница игры — game/index.php. id из строки запроса понимает только полный адрес, /game/?id=… — нет.
+   Кнопка «Добавить фотоотчет» появится вместе с правкой фото (#107). *@
 @page "/game"
 @page "/game/{RouteId:int:min(0)}"
 @page "/game/index.php"
@@ -7,12 +8,14 @@
 @using KogdaIgra.Domain.Ids
 @using KogdaIgra.Domain.Repositories
 @using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
 @using KogdaIgra.Portal.Components.Calendar
 @using KogdaIgra.Portal.Components.Games
 @using JoinRpg.Common.PrimitiveTypes
 @using Microsoft.Extensions.Options
 @inject IGameRepository GameRepository
 @inject CalendarClock Clock
+@inject CurrentUser CurrentUser
 @inject IOptions<SiteOptions> Options
 
 @{
@@ -108,9 +111,17 @@
                 HttpContext.Response.Redirect($"/game/{target.Value}/");
                 return;
             case GameLookup<GameCard>.Found(var found):
-                if (!Viewer.Guest.CanSee(found.Game.Editorial.Visibility))
+                var viewer = await CurrentUser.GetViewer();
+                if (!viewer.CanSee(found.Game.Editorial.Visibility))
                 {
                     HttpContext.Response.Redirect("/");
+                    return;
+                }
+
+                // Удалённую игру и игру на модерации редактор открывает сразу в форме.
+                if (viewer.IsGameEditor && found.Game.Moderation is GameModeration.Deleted or GameModeration.PendingModeration)
+                {
+                    HttpContext.Response.Redirect($"/edit/game?id={found.Game.Id.Value}");
                     return;
                 }
 

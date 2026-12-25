@@ -52,7 +52,6 @@ public class ServicePagesTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(89)]
     public async Task LogoutClearsSessionAndRedirects()
     {
         site.SkipIfUnavailable();

@@ -9,7 +9,7 @@ namespace KogdaIgra.Dal.Tests;
 
 /// <summary>
 /// Postgres со схемой PHP-версии и засевом compat-тестов (<c>db/testdata/games.sql</c>). Поднимается один раз
-/// на прогон; тесты только читают.
+/// на прогон, поэтому тест записи работает только со строками, которые сам и завёл.
 /// </summary>
 /// <remarks>
 /// Схема живёт в образе PHP-версии (db/README.md), поэтому образ запускается, но не как сайт, а только
@@ -115,7 +115,17 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
             VALUES (9925, {OnUnknownPolygonGameId}, NOW() - INTERVAL '4 months', 1, 0),
                    (9926, {OnPolygonWithoutRegionGameId}, NOW() - INTERVAL '4 months', 1, 0);
             """);
+
+        // Одна почта у двух учёток, с разницей только в регистре: в проде такие пары есть (вопрос 9c).
+        _ = await context.Database.ExecuteSqlAsync($"""
+            INSERT INTO users (user_id, username, email, create_date)
+            VALUES (9910, 'shared-first', {SharedEmail}, CURRENT_DATE),
+                   (9911, 'shared-second', upper({SharedEmail}), CURRENT_DATE);
+            """);
     }
+
+    /// <summary>Почта, записанная у двух учёток.</summary>
+    public const string SharedEmail = "shared@example.com";
 
     /// <summary>Игра на полигоне по умолчанию «Неизвестен» (0), строки которого в засеве нет.</summary>
     public const int OnUnknownPolygonGameId = 925;
@@ -164,6 +174,8 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
     internal ReviewRepository Reviews => new(new Factory(this));
 
     internal PhotoRepository Photos => new(new Factory(this));
+
+    internal UserRepository Users => new(new Factory(this), Clock);
 
     public async ValueTask DisposeAsync()
     {

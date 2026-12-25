@@ -4,9 +4,12 @@
 @using KogdaIgra.Domain.Calendar
 @using JoinRpg.Common.PrimitiveTypes
 @using KogdaIgra.Domain.Geography
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
 @using Microsoft.Extensions.Options
 @inject SiteMenuDataProvider MenuData
 @inject CalendarClock Clock
+@inject CurrentUser CurrentUser
 @inject IOptions<SiteOptions> Options
 
 @{
@@ -75,10 +78,24 @@
             <a href="https://vk.ru/joinrpg"><img src="/img/vk.png" alt="ВКонтакте JoinRpg"></a>
         </div>
     </div>
-    @* Имя пользователя, «Выйти», «Панель управления» и просьба указать почту появятся вместе со входом (#89). *@
     <div class="menu_strip">
-        <div class="active"><form action="@AddGameLink" method="get" style="display:inline"><input type="submit" value="Добавить&nbsp;игру..."></form></div><MenuButton Href="/login/joinrpg/" Text="Войти через JoinRPG" />
+        @if (user is not null)
+        {
+            <div class="passive"><UserLink Username="@user.Username" /> <a href="/logout/">Выйти</a></div>
+        }
+        <div class="active"><form action="@AddGameLink" method="get" style="display:inline"><input type="submit" value="Добавить&nbsp;игру..."></form></div>@if (user?.Has(Privilege.EditGames) == true)
+        {
+            <MenuButton Href="/edit/" Text="@("Панель\u00a0управления")" IsCurrent="@(requestUri == "/edit/")" />
+        }
+        @if (user is null)
+        {
+            <MenuButton Href="/login/joinrpg/" Text="Войти через JoinRPG" />
+        }
     </div>
+    @if (user is { Email: null })
+    {
+        <div class="urgent_message">В вашем профиле не указан адрес email. <a href="/login/joinrpg/">Указать</a></div>
+    }
 </div>
 
 @if (ShowAddGameHint)
@@ -130,6 +147,7 @@
     private HttpContext HttpContext { get; set; } = null!;
 
     private SiteMenuData? menu;
+    private SiteUser? user;
     private SiteBannerText? banner;
     private MacroRegionInfo? currentRegion;
     private string requestUri = "";
@@ -141,6 +159,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        user = await CurrentUser.Get();
         menu = await MenuData.Get(HttpContext.RequestAborted);
         banner = SiteBannerText.Parse(Options.Value.Banner);
         currentRegion = menu.Regions.FirstOrDefault(r => r.Id == Region);
