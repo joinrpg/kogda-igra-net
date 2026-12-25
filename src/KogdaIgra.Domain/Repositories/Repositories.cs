@@ -139,6 +139,19 @@ public interface IUserRepository
     /// </summary>
     Task<SiteUser> SignIn(Email email, CancellationToken ct);
 
+    /// <summary>
+    /// Учётка для управления правами (<c>edit/users/by-email</c>): незнакомой почте она заводится, чтобы права
+    /// можно было выдать до первого входа.
+    /// </summary>
+    Task<SiteUser> GetOrCreateByEmail(Email email, CancellationToken ct);
+
+    /// <summary>Всё для страницы пользователя; <see langword="null"/> — учётки с таким именем нет.</summary>
+    Task<UserProfile?> FindProfile(string username, CancellationToken ct);
+
+    /// <summary>Меняет почту (<c>force_set_email</c>).</summary>
+    /// <returns><see langword="false"/> — почта занята другой учёткой, ничего не изменилось.</returns>
+    Task<bool> TryChangeEmail(SiteUserIdentification id, Email email, CancellationToken ct);
+
     Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct);
 
     Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct);

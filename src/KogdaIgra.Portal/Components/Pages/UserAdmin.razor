@@ -1,0 +1,112 @@
+@* Права и почта пользователя — edit/users/index.php. Формы принимает UserAdminEndpoints. *@
+@page "/edit/users"
+@page "/edit/users/{RouteId:int:min(1)}"
+@attribute [Authorize(Policy = nameof(Privilege.UsersControl))]
+@using KogdaIgra.Domain.Ids
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
+@using Microsoft.AspNetCore.Authorization
+@inject IUserRepository Users
+@inject CurrentUser CurrentUser
+
+@{
+    if (user is null)
+    {
+        return;
+    }
+}
+
+<SitePage Title="@title" BrowserTitle="@title">
+    @if (result is UserAdminResult.Revoked)
+    {
+        <p><strong>Привилегия отозвана</strong></p>
+    }
+    else if (result is UserAdminResult.Granted)
+    {
+        <p><strong>Привилегия предоставлена</strong></p>
+    }
+    <br>
+    <table class="calendar" cellpadding="2" cellspacing="2">
+        <tr><th colspan="3"><UserLink Username="@user.Username" /></th></tr>
+        <tr><th>Привилегия</th><th>Разрешить</th><th>Запретить</th></tr>
+        @foreach (var privilege in Enum.GetValues<Privilege>())
+        {
+            var isGranted = user.Has(privilege);
+            <tr>
+                <td>@privilege.DisplayName</td>
+                @if (isGranted)
+                {
+                    <td>&nbsp;</td>
+                }
+                <td>
+                    <form action="@formAddress" method="post">
+                        <input type="hidden" name="@(isGranted ? "revoke" : "grant")" value="@((int)privilege)">
+                        <input type="submit" value="@(isGranted ? "Запретить" : "Разрешить")">
+                    </form>
+                </td>
+                @if (!isGranted)
+                {
+                    <td>&nbsp;</td>
+                }
+            </tr>
+        }
+    </table>
+    <br>
+    <h3>Сменить email</h3>
+    @switch (result)
+    {
+        case UserAdminResult.EmailTaken:
+            <p style="color:red"><strong>Ошибка: пользователь с таким email уже существует</strong></p>
+            break;
+        case UserAdminResult.EmailInvalid:
+            <p style="color:red"><strong>Ошибка: некорректный email</strong></p>
+            break;
+        case UserAdminResult.EmailChanged:
+            <p><strong>Email изменён</strong></p>
+            break;
+    }
+    <form action="@formAddress" method="post">
+        Текущий email: <strong>@user.Email?.Value</strong><br><br>
+        Новый email: <input type="email" name="new_email" maxlength="100" size="40" required>
+        <input type="submit" value="Сменить email">
+    </form>
+</SitePage>
+
+@code {
+    [Parameter]
+    public int? RouteId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")]
+    private string? QueryId { get; set; }
+
+    [SupplyParameterFromQuery(Name = UserAdminEndpoints.ResultParameter)]
+    private string? Result { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private SiteUser? user;
+    private UserAdminResult? result;
+    private string title = "";
+    private string formAddress = "";
+
+    // Без номера — своя учётка, как задумано в PHP.
+    protected override async Task OnInitializedAsync()
+    {
+        user = RouteId is null && string.IsNullOrEmpty(QueryId)
+            ? await CurrentUser.Get()
+            : RouteId is { } id || (int.TryParse(QueryId, out id) && id > 0)
+                ? await Users.Get(new SiteUserIdentification(id), HttpContext.RequestAborted)
+                : null;
+        if (user is null)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        result = Enum.TryParse<UserAdminResult>(Result, out var parsed) ? parsed : null;
+        title = $"Пользователь — {user.Username}";
+        formAddress = $"{UserAdminEndpoints.Address}/{user.Id.Value}";
+    }
+}

@@ -48,6 +48,12 @@ public closed record Viewer
 
     public bool CanManageUsers => Has(Privilege.UsersControl);
 
+    /// <summary>
+    /// Почта в профиле видна самому пользователю и администраторам пользователей. В PHP её видят все
+    /// (joinrpg/kogda-igra#73).
+    /// </summary>
+    public Email? VisibleEmail(SiteUser user) => CanManageUsers || UserId == user.Id ? user.Email : null;
+
     /// <summary>Может ли добавлять фото вообще (<c>PHOTO</c> или <c>PHOTO_SELF</c>).</summary>
     public bool CanAddPhotos => Has(Privilege.Photo) || Has(Privilege.PhotoSelf);
 

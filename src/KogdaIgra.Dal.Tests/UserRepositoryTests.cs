@@ -99,6 +99,60 @@ public class UserRepositoryTests(SeededDatabase db)
             .Throws<InvalidDataException>();
     }
 
+    [Test]
+    public async Task PrivilegesAreGrantedAndRevoked()
+    {
+        db.SkipIfUnavailable();
+
+        var user = await db.Users.GetOrCreateByEmail(new Email("privileged@example.com"), CancellationToken.None);
+        await db.Users.Grant(user.Id, Privilege.Photo, CancellationToken.None);
+        await db.Users.Grant(user.Id, Privilege.Photo, CancellationToken.None);
+        await db.Users.Grant(user.Id, Privilege.EditGames, CancellationToken.None);
+        await db.Users.Revoke(user.Id, Privilege.EditGames, CancellationToken.None);
+
+        var reloaded = await db.Users.Get(user.Id, CancellationToken.None);
+        await Assert.That(reloaded!.Privileges).IsEquivalentTo([Privilege.Photo]);
+        await Assert.That(reloaded.LastVisit).IsNull();
+    }
+
+    [Test]
+    public async Task OldestOfAccountsWithSharedEmailIsOpenedForAdministrator()
+    {
+        db.SkipIfUnavailable();
+
+        var user = await db.Users.GetOrCreateByEmail(new Email(SeededDatabase.SharedEmail), CancellationToken.None);
+
+        await Assert.That(user.Username).IsEqualTo("shared-first");
+    }
+
+    [Test]
+    public async Task EmailIsChangedUnlessTakenByAnotherUser()
+    {
+        db.SkipIfUnavailable();
+
+        var user = await db.Users.GetOrCreateByEmail(new Email("before@example.com"), CancellationToken.None);
+
+        await Assert.That(await db.Users.TryChangeEmail(user.Id, new Email("MODERATOR@example.com"), CancellationToken.None)).IsFalse();
+        await Assert.That(await db.Users.TryChangeEmail(user.Id, new Email("after@example.com"), CancellationToken.None)).IsTrue();
+        await Assert.That(await db.Users.TryChangeEmail(user.Id, new Email("After@example.com"), CancellationToken.None)).IsTrue();
+
+        await Assert.That((await db.Users.Get(user.Id, CancellationToken.None))!.Email).IsEqualTo(new Email("After@example.com"));
+    }
+
+    [Test]
+    public async Task ProfileHasActivityAndContentWithGameNames()
+    {
+        db.SkipIfUnavailable();
+
+        var profile = await db.Users.FindProfile(TestData.ModeratorUserName, CancellationToken.None);
+
+        await Assert.That(profile!.UpdateCount).IsGreaterThan(0);
+        await Assert.That(profile.NewGamesCount).IsEqualTo(0);
+        await Assert.That(profile.Reviews).IsEmpty();
+        await Assert.That(profile.GameNames[profile.Media.Single().Photo.GameId]).IsEqualTo(TestData.WithReviewsGameName);
+        await Assert.That(await db.Users.FindProfile("нет такого", CancellationToken.None)).IsNull();
+    }
+
     /// <summary>Без базы: такая строка в общем засеве уронила бы <c>GetAll</c> соседнему тесту.</summary>
     [Test]
     [Arguments(null)]

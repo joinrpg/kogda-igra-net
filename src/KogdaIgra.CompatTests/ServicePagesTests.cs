@@ -139,7 +139,6 @@ public class ServicePagesTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(90)]
     public async Task LookupByEmailRequiresPrivilegeAndUsername()
     {
         site.SkipIfUnavailable();
@@ -166,7 +165,6 @@ public class ServicePagesTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(90)]
     public async Task LookupByEmailRedirectsToExistingUser()
     {
         site.SkipIfUnavailable();
