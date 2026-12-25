@@ -19,6 +19,7 @@
 | Где | PHP | Порт | Issue | Тесты |
 |---|---|---|---|---|
 | `/api/allrpg-info/*` | fatal error на обоих эндпоинтах | поиск игры по событию работает; привязка (`update-allrpg.php`) пишет в базу и появится в [#110](https://github.com/joinrpg/kogda-igra-net/issues/110), до этого — 404 | [#74](https://github.com/joinrpg/kogda-igra/issues/74) | `CanonicalApiUrlTests.ShortAllrpgUrlHitsTheBrokenEndpoint`, `AllrpgApiTests` (кроме `ExistingLinksStillWorkForOtherEndpoints`) |
+| Повторная выдача права (`/edit/users/`) | в страницу утекает ошибка базы о первичном ключе | ничего не меняется, «Привилегия предоставлена» | нет | `UserAdminTests.GrantingTwiceLeaksPrimaryKeyError` |
 | Фото на странице игры | картинка — `/photo/preview/<id>`, адрес отвечает 404: обработчика нет | картинка берётся прямо по ссылке на фото, `/photo/preview/` нет. Если по ссылке альбом, картинки не будет | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
 | `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests.AnyUsefulParameterCausesServerError` |
 | `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
@@ -33,7 +34,7 @@
 
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
-| `/edit/users/?id=…`, `/help-needed/email/?id=…` | правило `.htaccess` без флага `[QSA]` совпадает с пустым id и затирает строку запроса; `/edit/users/` при этом отдаёт текст ошибки Postgres с HTTP 200 | id из строки запроса принимается | `UserAdminTests.QueryStringFormLeaksDatabaseError`, `PhotoAndHelpTests.HelpNeededFormIgnoresQueryStringId` |
+| `/edit/users/?id=…`, `/help-needed/email/?id=…` | правило `.htaccess` без флага `[QSA]` совпадает с пустым id и затирает строку запроса; `/edit/users/` при этом отдаёт текст ошибки Postgres с HTTP 200 | id из строки запроса принимается; `/edit/users/` без id — своя учётка, с неизвестным или нечисловым id — 404 | `UserAdminTests.QueryStringFormLeaksDatabaseError`, `PhotoAndHelpTests.HelpNeededFormIgnoresQueryStringId` |
 | `/novice/spb/` | памятка новичку | не портируется, адрес отдаёт 404; судьба страницы — [#117](https://github.com/joinrpg/kogda-igra/issues/117) | `ServicePagesTests.NoviceGuideIsPublic` |
 | `/about`, `/404` и другие страницы без `/` на конце | Apache отвечает 301 на адрес с `/` | страница открывается сразу | нет |
 | `/game/thanks/`, `/edit/already/` (с `/` на конце) | пустая страница: текст ищется по точному адресу | тот же текст, что и без `/` | нет |
@@ -103,7 +104,8 @@
 
 | Где | PHP | Порт | Тесты |
 |---|---|---|---|
-| Почта в профиле `/user/<имя>` | видна любому посетителю | скрыта от посторонних ([#73](https://github.com/joinrpg/kogda-igra/issues/73)) | `UserProfileTests.ProfileShowsEmailToAnonymousVisitor` |
+| Почта в профиле `/user/<имя>` | видна любому посетителю | видна самому пользователю и администраторам пользователей ([#73](https://github.com/joinrpg/kogda-igra/issues/73)). Аватар для остальных — картинка по умолчанию: адрес Gravatar — это MD5 почты. **Не закрыто:** у вошедших через joinrpg.ru почта — это и есть имя учётки, и как имя она видна всем: в адресе и заголовке профиля и у рецензий и фото | `UserProfileTests.ProfileShowsEmailToAnonymousVisitor`, `UserProfileTests.PortHidesEmailAndItsHashFromOthers`, `ViewerTests` |
+| Новая почта на `/edit/users/` и почта в `/edit/users/by-email/` | любой текст | только адрес почты; иначе сообщение об ошибке, а в `by-email` — редирект на `/` | нет |
 | Поиск учётки по почте при входе (`get_user_by_email`) | адрес подставляется в `ILIKE` как шаблон: `_` подходит к любому символу, и можно войти в чужую учётку | адрес сравнивается целиком, без учёта регистра | `UserRepositoryTests.UnderscoreInEmailIsNotWildcard` |
 | Одна почта у двух учёток | вход в первую попавшуюся | ошибка; данные чистятся в [#161](https://github.com/joinrpg/kogda-igra/issues/161) | `UserRepositoryTests.SignInWithSharedEmailIsError` |
 | Сессия | файл на сервере, выход стирает его | зашифрованная cookie на 30 дней с номером учётки; выход убирает её из браузера, но скопированная раньше cookie действует до истечения срока. Права читаются из базы на каждый запрос | нет |

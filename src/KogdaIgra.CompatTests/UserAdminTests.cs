@@ -7,7 +7,6 @@ namespace KogdaIgra.CompatTests;
 /// <para>Тесты меняют БД, поэтому состояние восстанавливается до и после каждого.</para>
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(90)]
 public class UserAdminTests(SiteFixture site)
 {
     [Before(HookType.Test)]
@@ -23,6 +22,14 @@ public class UserAdminTests(SiteFixture site)
     private async Task<long> PrivilegeCountAsync(int userId, int privilegeId)
         => await Database.CountAsync(
             site.ConnectionString, "user_privs", $"uid = {userId} AND pid = {privilegeId}");
+
+    private static Task<HttpResponseMessage> GrantEditGamesAsync(HttpClient client)
+        => client.PostAsync("/edit/users/", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["id"] = TestData.PlainUserId.ToString(),
+                ["grant"] = TestData.EditGamesPrivilegeId.ToString(),
+            }));
 
     private async Task<string?> EmailAsync(int userId)
         => await Database.ScalarAsync<string>(
@@ -96,7 +103,6 @@ public class UserAdminTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(95)]
     public async Task AdminCanGrantPrivilege()
     {
         site.SkipIfUnavailable();
@@ -120,7 +126,6 @@ public class UserAdminTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(95)]
     public async Task AdminCanRevokePrivilege()
     {
         site.SkipIfUnavailable();
@@ -141,8 +146,21 @@ public class UserAdminTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(95)]
-    public async Task GrantingTwiceIsStoppedByPrimaryKey()
+    public async Task GrantingTwiceDoesNotDuplicateRow()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
+        using var first = await GrantEditGamesAsync(client);
+        using var second = await GrantEditGamesAsync(client);
+
+        await Assert.That(await PrivilegeCountAsync(
+            TestData.PlainUserId, TestData.EditGamesPrivilegeId)).IsEqualTo(1);
+    }
+
+    [Test]
+    [PhpOnly("повторная выдача ничего не меняет и ошибки не показывает", "docs/divergences.md, «Поломки PHP»")]
+    public async Task GrantingTwiceLeaksPrimaryKeyError()
     {
         site.SkipIfUnavailable();
 
@@ -150,24 +168,14 @@ public class UserAdminTests(SiteFixture site)
         // у user_privs первичный ключ (uid, pid). Поэтому повторная выдача строку
         // не добавляет — она падает на уровне БД, и в страницу утекает текст ошибки.
         using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
-        var form = new Dictionary<string, string>
-        {
-            ["id"] = TestData.PlainUserId.ToString(),
-            ["grant"] = TestData.EditGamesPrivilegeId.ToString(),
-        };
-
-        using var first = await client.PostAsync("/edit/users/", new FormUrlEncodedContent(form));
-        using var second = await client.PostAsync("/edit/users/", new FormUrlEncodedContent(form));
-
-        await Assert.That(await PrivilegeCountAsync(
-            TestData.PlainUserId, TestData.EditGamesPrivilegeId)).IsEqualTo(1);
+        using var first = await GrantEditGamesAsync(client);
+        using var second = await GrantEditGamesAsync(client);
 
         var secondBody = await second.Content.ReadAsStringAsync();
         await Assert.That(SiteResponse.ContainsDatabaseError(secondBody)).IsTrue();
     }
 
     [Test]
-    [NotPorted(95)]
     public async Task AdminCanChangeEmail()
     {
         site.SkipIfUnavailable();
@@ -183,10 +191,10 @@ public class UserAdminTests(SiteFixture site)
             }));
 
         await Assert.That(await EmailAsync(TestData.PlainUserId)).IsEqualTo(newEmail);
+        await Assert.That(await response.Content.ReadAsStringAsync()).Contains("Email изменён");
     }
 
     [Test]
-    [NotPorted(95)]
     public async Task EmailAlreadyTakenIsRejected()
     {
         site.SkipIfUnavailable();
@@ -203,5 +211,68 @@ public class UserAdminTests(SiteFixture site)
             }));
 
         await Assert.That(await EmailAsync(TestData.PlainUserId)).IsEqualTo("plain@example.com");
+        await Assert.That(await response.Content.ReadAsStringAsync()).Contains("пользователь с таким email уже существует");
+    }
+
+    /// <summary>Кнопка у каждого права — своя форма: выданное можно запретить, остальные — разрешить.</summary>
+    [Test]
+    public async Task PageHasFormForEveryPrivilege()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
+        var document = SiteResponse.Parse(await client.GetStringAsync($"/edit/users/{TestData.ModeratorUserId}"));
+
+        await Assert.That(GetValues("revoke")).IsEqualTo($"{TestData.EditGamesPrivilegeId}");
+        await Assert.That(GetValues("grant")).IsEqualTo("1,2,3,5,6,7");
+        await Assert.That(document.Body!.TextContent).Contains("moderator@example.com");
+
+        string GetValues(string name)
+            => string.Join(',', document.QuerySelectorAll($"input[name='{name}']").Select(i => i.GetAttribute("value")).Order());
+    }
+
+    /// <summary>Кнопки страницы шлют только право — номер учётки стоит в адресе.</summary>
+    [Test]
+    public async Task UserIdIsTakenFromAddress()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId);
+        using var response = await client.PostAsync($"/edit/users/{TestData.PlainUserId}", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["grant"] = TestData.EditGamesPrivilegeId.ToString() }));
+
+        await Assert.That(await PrivilegeCountAsync(
+            TestData.PlainUserId, TestData.EditGamesPrivilegeId)).IsEqualTo(1);
+    }
+
+    /// <summary>Права проверяются и на отправку форм, а не только на показ страницы.</summary>
+    [Test]
+    public async Task CalendarModeratorCannotGrantPrivilege()
+    {
+        site.SkipIfUnavailable();
+
+        using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId, followRedirects: false);
+        using var response = await GrantEditGamesAsync(client);
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
+        await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
+        await Assert.That(await PrivilegeCountAsync(
+            TestData.PlainUserId, TestData.EditGamesPrivilegeId)).IsEqualTo(0);
+    }
+
+    /// <summary>Незнакомой почте заводится учётка: права выдают до первого входа.</summary>
+    [Test]
+    public async Task LookupByUnknownEmailCreatesUser()
+    {
+        site.SkipIfUnavailable();
+
+        const string email = "newcomer@example.com";
+        using var client = await site.CreateLoggedInClientAsync(TestData.AdminUserId, followRedirects: false);
+        using var response = await client.PostAsync("/edit/users/by-email/", new FormUrlEncodedContent(
+            new Dictionary<string, string> { ["username"] = email }));
+
+        var id = await Database.ScalarAsync<long>(
+            site.ConnectionString, $"SELECT user_id FROM users WHERE email = '{email}' AND username = email AND lastvisit IS NULL");
+        await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo($"/edit/users/{id}");
     }
 }

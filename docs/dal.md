@@ -24,10 +24,11 @@
 ## Что готово
 
 - `IGeographyRepository` — чтение: макрорегионы, субрегионы, полигоны, типы игр.
-- `IUserRepository` — чтение: учётка с правами по id, имени и почте. Почта сравнивается целиком без учёта
+- `IUserRepository` — учётка с правами по id, имени и почте. Почта сравнивается целиком без учёта
   регистра; одна почта у двух учёток — `InvalidDataException`, а не выбор наугад.
   Учётка без имени — тоже `InvalidDataException`, в том числе в `GetAll`.
-  `SignIn` — вход: находит учётку по почте или создаёт её и пишет `lastvisit`.
+  `SignIn` — вход: находит учётку по почте или создаёт её и пишет `lastvisit`. `GetOrCreateByEmail` — то же без
+  отметки о входе. `FindProfile` — страница пользователя. Запись: `Grant`, `Revoke`, `TryChangeEmail`.
 - `IGameRepository` — чтение: `GetGame`, `GetCard` (с историей изменений — по запросу), `List` по всем `GameListQuery`,
   `FindByAllrpgEvent`, `GetYears`, `GetChangedSince`.
 

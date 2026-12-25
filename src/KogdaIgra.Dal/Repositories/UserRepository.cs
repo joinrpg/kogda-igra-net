@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using KogdaIgra.Dal.Entities;
 using KogdaIgra.Domain.Authors;
 using KogdaIgra.Domain.Calendar;
+using KogdaIgra.Domain.Journal;
 using KogdaIgra.Domain.Repositories;
 using KogdaIgra.Domain.Users;
 
@@ -29,12 +30,92 @@ internal sealed class UserRepository(IDbContextFactory<KogdaIgraDbContext> conte
 
     public Task<IReadOnlyList<SiteUser>> GetAll(CancellationToken ct) => Load(u => true, ct);
 
-    /// <remarks>
-    /// Уникальности почты в схеме нет, поэтому поиск и создание идут под блокировкой: иначе два одновременных
-    /// первых входа завели бы две учётки, и дальше вход по этой почте был бы ошибкой.
-    /// </remarks>
+    /// <summary>За сколько месяцев считается активность в профиле.</summary>
+    private const int ActivityMonths = 3;
+
+    public async Task<UserProfile?> FindProfile(string username, CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        if ((await Load(context, u => u.Username == username, ct)).FirstOrDefault() is not { } user)
+        {
+            return null;
+        }
+
+        var since = clock.Now.AddMonths(-ActivityMonths).ToUniversalTime();
+        var recent = context.Updates.Where(u => u.UserId == user.Id && u.UpdateDate > since);
+        var updateCount = await recent.CountAsync(ct);
+        var newGamesCount = await recent.CountAsync(u => u.KiUpdateTypeId == (long)UpdateType.GameAdded, ct);
+
+        var reviews = await context.LoadReviews(r => r.AuthorId == user.Id && r.ShowReviewFlag > 0, ct);
+        var photos = await context.LoadPhotos(p => p.AuthorId == user.Id, ct);
+
+        var gameIds = reviews.Select(r => r.Review.GameId).Concat(photos.Select(p => p.Photo.GameId)).Distinct().ToList();
+        var gameNames = await context.Games.Where(g => gameIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.Name ?? "", ct);
+
+        return new UserProfile(user, updateCount, newGamesCount, reviews, photos, gameNames);
+    }
+
     /// <exception cref="InvalidDataException">Почта записана у нескольких учёток.</exception>
-    public async Task<SiteUser> SignIn(Email email, CancellationToken ct)
+    public Task<SiteUser> SignIn(Email email, CancellationToken ct)
+        => WithEmailLock(email, async context =>
+        {
+            var visitedOn = clock.Now.ToUniversalTime();
+            var user = await FindOrCreate(context, email, visitedOn, ct);
+            _ = await context.Users.Where(u => u.UserId == user.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.LastVisit, visitedOn), ct);
+            return user with { LastVisit = visitedOn };
+        }, ct);
+
+    /// <remarks>
+    /// Из учёток с общей почтой — самая старая, а не ошибка, как при входе: именно здесь администратор такую
+    /// почту и меняет.
+    /// </remarks>
+    public Task<SiteUser> GetOrCreateByEmail(Email email, CancellationToken ct)
+        => WithEmailLock(email, async context =>
+            (await LoadByEmail(context, email, ct)).MinBy(u => u.Id.Value)
+                ?? await FindOrCreate(context, email, lastVisit: null, ct), ct);
+
+    public Task<bool> TryChangeEmail(SiteUserIdentification id, Email email, CancellationToken ct)
+        => WithEmailLock(email, async context =>
+        {
+            if ((await LoadByEmail(context, email, ct)).Any(u => u.Id != id))
+            {
+                return false;
+            }
+
+            _ = await context.Users.Where(u => u.UserId == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.Email, email.Value), ct);
+            return true;
+        }, ct);
+
+    /// <remarks>Повторная выдача ничего не меняет; в PHP она упирается в первичный ключ и показывает ошибку базы.</remarks>
+    public async Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        _ = await context.Database.ExecuteSqlAsync(
+            $"INSERT INTO user_privs (uid, pid) VALUES ({id.Value}, {(int)privilege}) ON CONFLICT DO NOTHING", ct);
+    }
+
+    public async Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        _ = await context.UserPrivs.Where(p => p.Uid == id && p.Pid == (long)privilege).ExecuteDeleteAsync(ct);
+    }
+
+    // Привязка автора — #107.
+    public Task LinkAuthor(AuthorName author, SiteUserIdentification userId, CancellationToken ct) => throw new NotImplementedException();
+
+    private async Task<IReadOnlyList<SiteUser>> Load(Expression<Func<User, bool>> filter, CancellationToken ct)
+    {
+        await using var context = await contextFactory.CreateDbContextAsync(ct);
+        return await Load(context, filter, ct);
+    }
+
+    /// <summary>
+    /// Уникальности почты в схеме нет, поэтому проверка и запись идут под блокировкой: иначе, например, два
+    /// одновременных первых входа завели бы две учётки, и дальше вход по этой почте был бы ошибкой.
+    /// </summary>
+    private async Task<T> WithEmailLock<T>(Email email, Func<KogdaIgraDbContext, Task<T>> action, CancellationToken ct)
     {
         await using var strategyContext = await contextFactory.CreateDbContextAsync(ct);
         return await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
@@ -44,49 +125,42 @@ internal sealed class UserRepository(IDbContextFactory<KogdaIgraDbContext> conte
             _ = await context.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtext(lower({email.Value})))", ct);
 
-            var visitedOn = clock.Now.ToUniversalTime();
-            if (await FindByEmail(context, email, ct) is { } known)
-            {
-                _ = await context.Users.Where(u => u.UserId == known.Id)
-                    .ExecuteUpdateAsync(set => set.SetProperty(u => u.LastVisit, visitedOn), ct);
-            }
-            else
-            {
-                _ = context.Users.Add(new User
-                {
-                    Username = email.Value,
-                    Email = email.Value,
-                    LastVisit = visitedOn,
-                    CreateDate = clock.Today,
-                    EditorFlag = 0,
-                });
-                _ = await context.SaveChangesAsync(ct);
-            }
-
-            var user = await FindByEmail(context, email, ct);
+            var result = await action(context);
             await transaction.CommitAsync(ct);
-            return user!;
+            return result;
         });
     }
 
-    // Права и привязка автора — #90 и #107.
-    public Task Grant(SiteUserIdentification id, Privilege privilege, CancellationToken ct) => throw new NotImplementedException();
-
-    public Task Revoke(SiteUserIdentification id, Privilege privilege, CancellationToken ct) => throw new NotImplementedException();
-
-    public Task LinkAuthor(AuthorName author, SiteUserIdentification userId, CancellationToken ct) => throw new NotImplementedException();
-
-    private async Task<IReadOnlyList<SiteUser>> Load(Expression<Func<User, bool>> filter, CancellationToken ct)
+    /// <summary><c>try_login_user_by_email</c>: у новой учётки имя — сама почта.</summary>
+    private async Task<SiteUser> FindOrCreate(KogdaIgraDbContext context, Email email, DateTimeOffset? lastVisit, CancellationToken ct)
     {
-        await using var context = await contextFactory.CreateDbContextAsync(ct);
-        return await Load(context, filter, ct);
+        if (await FindByEmail(context, email, ct) is { } known)
+        {
+            return known;
+        }
+
+        _ = context.Users.Add(new User
+        {
+            Username = email.Value,
+            Email = email.Value,
+            LastVisit = lastVisit,
+            CreateDate = clock.Today,
+            EditorFlag = 0,
+        });
+        _ = await context.SaveChangesAsync(ct);
+        return (await FindByEmail(context, email, ct))!;
+    }
+
+    private static Task<IReadOnlyList<SiteUser>> LoadByEmail(KogdaIgraDbContext context, Email email, CancellationToken ct)
+    {
+        const string escape = @"\";
+        var pattern = email.Value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
+        return Load(context, u => EF.Functions.ILike(u.Email!.Trim(), pattern, escape), ct);
     }
 
     private static async Task<SiteUser?> FindByEmail(KogdaIgraDbContext context, Email email, CancellationToken ct)
     {
-        const string escape = @"\";
-        var pattern = email.Value.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
-        var users = await Load(context, u => EF.Functions.ILike(u.Email!.Trim(), pattern, escape), ct);
+        var users = await LoadByEmail(context, email, ct);
         return users.Count <= 1
             ? users.SingleOrDefault()
             : throw new InvalidDataException(

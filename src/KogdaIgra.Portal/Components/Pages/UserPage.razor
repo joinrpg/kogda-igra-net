@@ -1,0 +1,123 @@
+@* Профиль — user/index.php. В адресе имя, а не номер; у вошедших через joinrpg.ru имя — их почта. *@
+@page "/user/{*Username}"
+@using System.Security.Cryptography
+@using System.Text
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
+@using KogdaIgra.Portal.Components.Calendar
+@using KogdaIgra.Portal.Components.Games
+@inject IUserRepository Users
+@inject CurrentUser CurrentUser
+
+@{
+    // Ещё загружается, либо ответ — редирект.
+    if (profile is null)
+    {
+        return;
+    }
+
+    var user = profile.User;
+    var email = viewer.VisibleEmail(user);
+    var privileges = user.Privileges.Where(p => !p.IsHidden).Order().Select(p => $"[{p.DisplayName}]").ToList();
+}
+
+<SitePage Title="@($"Пользователь {user.Username}")">
+    <div class="menu_box">
+        <div class="menu_strip">
+            @if (viewer.CanManageUsers)
+            {
+                <MenuButton Href="@($"{UserAdminEndpoints.Address}/{user.Id.Value}")" Text="Редактировать права пользователя" />
+            }
+        </div>
+    </div>
+    <div style="float:left">
+        <img src="@GetAvatar(email?.Value)" alt="">
+        <p>
+            @if (privileges.Count > 0)
+            {
+                @string.Join(" :: ", privileges)<br>
+            }
+            @if (!user.Username.Contains('@'))
+            {
+                <b>ЖЖ</b><text>: </text>
+                <span style="white-space: nowrap"><img src="/img/userinfo.gif" alt=""><b><ExternalLink Href="@($"{GetLiveJournal(user.Username)}/profile")" Text="@user.Username" /></b></span>
+                <br>
+            }
+            <b>Был в последний раз</b>: @(user.LastVisit is { } lastVisit ? CalendarText.FormatMoment(lastVisit) : "Никогда")<br>
+            @if (email is not null)
+            {
+                <b>Email</b><text>: </text><a href="mailto:@email.Value">@email.Value</a><br>
+            }
+            @if (profile.UpdateCount > 0)
+            {
+                <b>Правок в базе за 3 месяца:</b>
+                @($" {profile.UpdateCount} ")
+                @if (viewer.IsGameEditor)
+                {
+                    <text>(<a href="/lenta/user/@user.Id.Value">Лента правок</a>)</text>
+                }
+                <br>
+                <b>Новых игр в базе за 3 месяца:</b>
+                @($" {profile.NewGamesCount} ")
+                <br>
+            }
+        </p>
+    </div>
+    <br style="clear:both">
+    @if (profile.Reviews.Count > 0)
+    {
+        <h3 id="review">Рецензии</h3>
+        <table>
+            <tr><th>Игра</th><th>Ссылка</th></tr>
+            @foreach (var (review, _) in profile.Reviews)
+            {
+                <tr>
+                    <td><a href="/game/@review.GameId.Value/">@profile.GameNames.GetValueOrDefault(review.GameId)</a></td>
+                    <td><ExternalLink Href="@review.Location.Href" Text="@review.Location.Href" /></td>
+                </tr>
+            }
+        </table>
+    }
+    <MediaBlock Groups="[.. GetMedia(isModeratorChoice: true), .. GetMedia(isModeratorChoice: false)]" GameNames="profile.GameNames" />
+</SitePage>
+
+@code {
+    /// <summary>Картинка для тех, чья почта неизвестна или скрыта: адрес Gravatar — хеш почты и сам её выдаёт.</summary>
+    private const string UnknownEmail = "nobody@example.com";
+
+    [Parameter]
+    public string? Username { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private UserProfile? profile;
+    private Viewer viewer = Viewer.Guest;
+
+    protected override async Task OnInitializedAsync()
+    {
+        viewer = await CurrentUser.GetViewer();
+        profile = Username?.TrimEnd('/') is { Length: > 0 } name && !name.Contains('\0')
+            ? await Users.FindProfile(name, HttpContext.RequestAborted)
+            : null;
+        if (profile is null)
+        {
+            HttpContext.Response.Redirect("/");
+        }
+    }
+
+    private IEnumerable<IGrouping<string, PhotoView>> GetMedia(bool isModeratorChoice)
+        => profile!.Media.Where(p => p.Photo.IsModeratorChoice == isModeratorChoice).GroupBy(p => p.Author.DisplayName);
+
+    // MD5 — формат адресов Gravatar, а не защита.
+    private static string GetAvatar(string? email)
+        => $"https://www.gravatar.com/avatar/{Convert.ToHexStringLower(MD5.HashData(Encoding.UTF8.GetBytes((email ?? UnknownEmail).Trim().ToLowerInvariant())))}.jpg?d=mm";
+
+    /// <summary><c>get_lj_path</c>: имена с подчёркиванием с краю в поддомен не превращаются.</summary>
+    private static string GetLiveJournal(string username)
+        => username.EndsWith('_') || (username.Length > 1 && username[1] == '_')
+            ? $"http://users.livejournal.com/{username}"
+            : $"http://{username.Replace('_', '-')}.livejournal.com";
+}

@@ -1,6 +1,7 @@
 @* Фото и видео — appcode/media.php: сначала «Выбор модератора», внутри — по авторам.
    «Изменить» и «Исправить» появятся вместе с правкой фото (#107). *@
 @using KogdaIgra.Domain.Calendar
+@using JoinRpg.Common.PrimitiveTypes
 @using KogdaIgra.Domain.Media
 
 @if (Groups.Count > 0)
@@ -24,7 +25,15 @@
                             <a href="@photo.Link.RawUri"><img src="@photo.Link.RawUri" alt="Фото" style="border:none; max-width:536px"></a>
                             break;
                     }
-                    <br><ExternalLink Href="@photo.Link.RawUri" Text="@(photo.Link.IsVideo ? "Видео" : "Фото")" /> от <ContentAuthorName Author="author" />
+                    <br><ExternalLink Href="@photo.Link.RawUri" Text="@(photo.Link.IsVideo ? "Видео" : "Фото")" />
+                    @if (GameNames is null)
+                    {
+                        <text> от <ContentAuthorName Author="author" /></text>
+                    }
+                    else
+                    {
+                        <text> к игре <a href="/game/@photo.GameId.Value/">@GameNames.GetValueOrDefault(photo.GameId)</a></text>
+                    }
                     @if (photo.IsModeratorChoice)
                     {
                         <text> (<b>Выбор модератора</b>) </text>
@@ -42,4 +51,8 @@
 @code {
     [Parameter, EditorRequired]
     public IReadOnlyList<IGrouping<string, PhotoView>> Groups { get; set; } = [];
+
+    /// <summary>Заданы — вместо автора показывается игра: так устроена страница самого автора.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<KogdaIgraIdentification, string>? GameNames { get; set; }
 }
