@@ -22,6 +22,10 @@ public static class Database
         return value is null or DBNull ? default : (T)value;
     }
 
+    /// <summary>Подготовка данных, которых нет в засеве. Базу потом сбросить.</summary>
+    public static async Task ExecuteAsync(string connectionString, string sql)
+        => _ = await ScalarAsync<object>(connectionString, sql);
+
     /// <summary>Запись, слитая с другой: удалена, без дат, с только что сделанной записью в журнале. Базу потом сбросить.</summary>
     public static async Task InsertMergedGameAsync(string connectionString, int id, int mainGameId)
         => _ = await ScalarAsync<object>(connectionString, $"""

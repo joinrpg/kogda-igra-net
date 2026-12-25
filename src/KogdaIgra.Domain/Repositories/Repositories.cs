@@ -106,9 +106,16 @@ public interface IReviewRepository
 
     Task<IReadOnlyList<ReviewView>> GetForAuthor(SiteUserIdentification authorId, CancellationToken ct);
 
-    Task<ReviewIdentification> Add(Review review, CancellationToken ct);
+    /// <summary>Добавляет рецензию сразу видимой, пишет журнал и пересчитывает счётчик игры.</summary>
+    Task<ReviewIdentification> Add(
+        KogdaIgraIdentification gameId,
+        Authors.ContentAuthor author,
+        ReviewLocation.ExternalLink location,
+        Actor actor,
+        CancellationToken ct);
 
-    Task SetVisibility(ReviewIdentification id, bool isVisible, CancellationToken ct);
+    /// <summary>Скрывает или возвращает рецензию. Если такой нет, ничего не происходит.</summary>
+    Task SetVisibility(ReviewIdentification id, bool isVisible, Actor actor, CancellationToken ct);
 }
 
 public interface IPhotoRepository
@@ -119,9 +126,13 @@ public interface IPhotoRepository
 
     Task<IReadOnlyList<PhotoView>> GetForAuthor(SiteUserIdentification authorId, CancellationToken ct);
 
-    Task<PhotoIdentification> Save(Photo photo, CancellationToken ct);
+    /// <summary>Добавляет фото, пишет журнал и пересчитывает счётчик игры.</summary>
+    Task<PhotoIdentification> Add(NewPhoto photo, Actor actor, CancellationToken ct);
 
-    Task Delete(PhotoIdentification id, CancellationToken ct);
+    /// <summary>Меняет всё, кроме игры.</summary>
+    Task Update(Photo photo, Actor actor, CancellationToken ct);
+
+    Task Delete(PhotoIdentification id, Actor actor, CancellationToken ct);
 }
 
 public interface IUserRepository
@@ -163,7 +174,7 @@ public interface IUserRepository
     /// Только к существующей учётке (<see cref="FindByName"/>). Заглушек по имени (<c>get_user_id_from_name</c>)
     /// порт не заводит: неизвестный автор остаётся текстовым <see cref="Authors.AuthorName"/> (вопрос 38).
     /// </remarks>
-    Task LinkAuthor(Authors.AuthorName author, SiteUserIdentification userId, CancellationToken ct);
+    Task LinkAuthor(Authors.AuthorName author, SiteUserIdentification userId, Actor actor, CancellationToken ct);
 }
 
 public interface IUpdateLogRepository
