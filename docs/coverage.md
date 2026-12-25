@@ -32,12 +32,13 @@ compat-теста, — значит портировать вслепую.**
 | `/edit/users/` | `UserAdminTests` |
 | `/edit/polygons/` | `PolygonAdminTests` |
 | `/edit/problems/*` — все 12 очередей | `ProblemQueueTests`, `ProblemQueueExtraTests` |
+| `/edit/problems/update-author/` | `AuthorLinkingTests` |
 | `/lenta/*` — все 7 лент | `UpdatesFeedTests` |
 | `/about/` | `AboutPageTests` |
 | `/404/`, `/novice/spb/`, `/logout/`, `/service/message.php` | `ServicePagesTests` |
 | `/edit/users/by-email/` | `ServicePagesTests` |
 | `/api/`, короткие адреса `/api/game/<id>`, `/api/changed/<ts>`, `/api/allrpg-info/<id>` | `CanonicalApiUrlTests` |
-| `/photo/`, `/edit/photo/` | `PhotoAndHelpTests` (правка фото ломается, [#81](https://github.com/joinrpg/kogda-igra/issues/81)) |
+| `/photo/`, `/edit/photo/` | `PhotoAndHelpTests`, `PhotoEditingTests` (правка фото ломается, [#81](https://github.com/joinrpg/kogda-igra/issues/81)) |
 | `/help-needed/`, `/help-needed/email/` | `PhotoAndHelpTests` (список сломан, [#82](https://github.com/joinrpg/kogda-igra/issues/82)) |
 | `/data/export/excel/` | `PhotoAndHelpTests` |
 | `/edit/zayavka/allrpg/` | `PhotoAndHelpTests` |

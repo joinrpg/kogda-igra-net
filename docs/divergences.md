@@ -23,7 +23,9 @@
 | Фото на странице игры | картинка — `/photo/preview/<id>`, адрес отвечает 404: обработчика нет | картинка берётся прямо по ссылке на фото, `/photo/preview/` нет. Если по ссылке альбом, картинки не будет | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | `PhotoAndHelpTests.GamePageEmbedsPhotoWithBrokenPreviewLink` |
 | `/edit/merge/` | три fatal error на PHP 8, проверка прав после операции | слияние работает, права проверяются до | [#76](https://github.com/joinrpg/kogda-igra/issues/76) | `MergePageTests.AnyUsefulParameterCausesServerError` |
 | `/api/game/update-likes` | при недоступном VK пишет в `vk_likes` ноль | при ошибке не пишет ничего | [#77](https://github.com/joinrpg/kogda-igra/issues/77) | `VkLikesApiTests.UnreachableVkZeroesStoredLikes`, `VkLikesApiTests.EndpointIsOpenToAnyone` |
-| `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`) | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
+| `/edit/photo/` | падает на фото без автора-пользователя (`get_user_by_id(NULL)`), в том числе у фотомодератора на форме нового фото | автор — `ContentAuthor`, оба варианта обрабатываются | [#81](https://github.com/joinrpg/kogda-igra/issues/81) | `PhotoAndHelpTests.PhotoWithoutRegisteredAuthorBreaksEditPage` |
+| Свои фото доверенного фотографа | открыть или удалить не может: `can_edit_photo` читает переменную, которой в функции нет | правит и удаляет свои | нет | нет |
+| Превью на `/edit/photo/` | файл сохраняется по пути старого хостинга, которого нет | поля для файла нет, а ссылка на фото обязательна: картинка берётся по ней | [#75](https://github.com/joinrpg/kogda-igra/issues/75) | нет |
 | `/help-needed/` | обрывается на fatal error (не подключён `logic.php`) | страница целиком | [#82](https://github.com/joinrpg/kogda-igra/issues/82) | `PhotoAndHelpTests.HelpNeededPageIsTruncatedByFatalError` |
 | Ссылки в «Списке МГ» (`/data/mg/`) | пробел в адресе записан как `+`, поиск ищет сам плюс и ничего не находит | ссылка находит игры группы | нет | `PublicListingTests.MasterGroupLinkWithSpaceFindsNothing` |
 | Удаление фото (`delete_photo`) | `DELETE ki_photo FROM ki_photo` — синтаксис MySQL, транзакция откатывается, фото остаётся; в журнал (если бы дошло) — тип 15 «Добавлен» | фото удаляется, в журнал — 17 «Удален фотоотчет» | [#153](https://github.com/joinrpg/kogda-igra/issues/153) | нет |
@@ -109,6 +111,10 @@
 | Поиск учётки по почте при входе (`get_user_by_email`) | адрес подставляется в `ILIKE` как шаблон: `_` подходит к любому символу, и можно войти в чужую учётку | адрес сравнивается целиком, без учёта регистра | `UserRepositoryTests.UnderscoreInEmailIsNotWildcard` |
 | Одна почта у двух учёток | вход в первую попавшуюся | ошибка; данные чистятся в [#161](https://github.com/joinrpg/kogda-igra/issues/161) | `UserRepositoryTests.SignInWithSharedEmailIsError` |
 | Сессия | файл на сервере, выход стирает его | зашифрованная cookie на 30 дней с номером учётки; выход убирает её из браузера, но скопированная раньше cookie действует до истечения срока. Права читаются из базы на каждый запрос | нет |
+| Сохранение фото (`/edit/photo/`, действие `save`) | право на само фото не проверяется: доверенный фотограф может переписать чужое | проверяется, как и при открытии формы | `PhotoEditingTests.TrustedPhotographerCanOverwriteSomeoneElsesPhoto` |
+| «Выбор модератора» у фото | принимается от любого, кто может сохранять | от доверенного фотографа не принимается | нет |
+| Теги в ссылке, авторе и комментарии фото и рецензий | вырезаются при записи (`strip_tags`), а ссылка и автор выводятся без экранирования | пишутся как есть, экранируются при выводе. Если PHP снова откроет эту базу, он выведет их без защиты | нет |
+| Привязка автора (`/edit/problems/update-author/`) | меняет данные по GET, то есть по любой ссылке | только POST | `AuthorLinkingTests` |
 | Все POST-формы | принимает `application/x-www-form-urlencoded` без защиты от CSRF | antiforgery-токен — **отдельным шагом** после «1=1» (ADR 0003, раздел 6) | `EditGameTests`, `AddGameApiTests`, `ReviewEditingTests` — правятся вместе с включением |
 
 ## Доменные правила
@@ -136,5 +142,9 @@
 | Игра по событию allrpg.info (`get_game_by_allrpg_id`) | первая строка среди всех дат всех игр с этим id (`begin DESC`, `NULL` первыми — слитая запись), игра на модерации отсекается уже после выбора | текущая дата опубликованной или удалённой игры; игры на модерации отсекаются до выбора | `IGameRepository.FindByAllrpgEvent` |
 | Тема форума rpg.ru у новой рецензии (`add_review`) | поля в форме нет, но присланный в POST `topic_id` записывается | присланное значение игнорируется, новая рецензия — всегда ссылка; старые темы показываются ссылкой на форум | вопрос 37 |
 | Автор по имени без учётки (`get_user_id_from_name`) | заводит учётку-заглушку без почты: и для автора рецензии/фото из поля «ЖЖ», и при привязке текстового автора (`update_author_to_user`) | заглушек не заводит: неизвестный автор — текстовый `AuthorName`, `LinkAuthor` — только к существующей учётке | вопрос 38; `ReviewEditingTests.ReviewWithLiveJournalAuthorCreatesUser` — `[PhpOnly]` |
+| Проверка фото и рецензий при сохранении | принимаются без автора, без ссылки, любой длины и для несуществующей игры | автор и ссылка обязательны, длина ограничена (400); без игры — редирект на `/` (фото) или 404 (рецензии) | нет |
+| Игра у сохранённого фото | `game_id` берётся из POST, фото можно перенести в другую игру | игра не меняется | нет |
+| Письмо о сохранении фото (`PhotoUpdatedEmail`) | уходит на адрес самого сайта: получатель не задан | не отправляется | нет |
+| Имя в журнале привязки автора (тип 18) | вместе с кавычками SQL: `'Автор'` | без кавычек | `AuthorLinkingTests.ReviewsAndPhotosOfAuthorAreLinkedToUser` |
 | Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription`: не пустое, не длиннее 100 | вопрос 35 |
 | Сайт игры (`do_game_update`) | сервер не проверяет | `GameInput.ParseDescription`: `http`/`https`-адрес с доменным именем, схему можно не писать; неизменённый старый сайт не проверяется | вопрос 34 |

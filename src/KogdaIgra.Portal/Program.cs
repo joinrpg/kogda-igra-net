@@ -67,6 +67,7 @@ app.MapRazorComponents<App>();
 app.MapLegacyUrls();
 app.MapSearch();
 app.MapUserAdmin();
+app.MapContentForms();
 app.MapApi();
 app.MapExcelExport();
 app.MapJoinHealthChecks();
