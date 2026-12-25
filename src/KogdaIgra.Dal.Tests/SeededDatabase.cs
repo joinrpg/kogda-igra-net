@@ -79,7 +79,7 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
                                   deleted_flag, hide_email, players_count, review_count, photo_count, vk_likes, allrpg_info_id)
             VALUES ({OverlappingConventionId}, 'Конвент в те же дни', '', 5, 900, 'МГ', 'conv@example.com', 0, 0, '', 3,
                     0, 0, 70, 0, 0, 0, 20101),
-                   ({AdjacentGameId}, 'Игра на следующий день', '', 1, 900, 'МГ', 'next@example.com', 0, 0, '', 3,
+                   ({AdjacentGameId}, 'Игра на следующий день', '', 1, 900, {MasterGroupWithPatternCharacters}, 'next@example.com', 0, 0, '', 3,
                     0, 0, 70, 0, 0, 0, 20102),
                    ({NewThisWeekGameId}, 'Только что добавленная игра', '', 1, 900, 'МГ', 'new@example.com', 0, 0, '', 3,
                     0, 0, 70, 0, 0, 0, 20103),
@@ -140,6 +140,9 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
 
     /// <summary>18 июля — на следующий день после активной игры: общих дней нет (в PHP — «пересечение», #158).</summary>
     public const int AdjacentGameId = 922;
+
+    /// <summary>Мастерская группа той же игры — единственная строка базы со спецсимволами <c>ILIKE</c>.</summary>
+    public const string MasterGroupWithPatternCharacters = @"МГ 100%_\";
 
     /// <summary>Будущая игра, добавленная три дня назад, — блок «новые за неделю».</summary>
     public const int NewThisWeekGameId = 923;

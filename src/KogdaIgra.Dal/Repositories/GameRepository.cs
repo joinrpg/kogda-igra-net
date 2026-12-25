@@ -92,11 +92,11 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
     {
         await using var context = await contextFactory.CreateDbContextAsync(ct);
 
-        var pattern = $"%{text}%";
+        var pattern = $"%{EscapePattern(text)}%";
         var games = context.Games.Where(g => g.DeletedFlag == 0 && g.Status != null && (g.ShowFlags ?? 0) == 0);
-        return await games.Where(g => EF.Functions.ILike(g.Name!, pattern)).Select(g => g.Name!)
-            .Union(games.Where(g => EF.Functions.ILike(g.Mg!, pattern)).Select(g => g.Mg!))
-            .Union(context.Polygons.Where(p => EF.Functions.ILike(p.PolygonName!, pattern)).Select(p => p.PolygonName!))
+        return await games.Where(g => EF.Functions.ILike(g.Name!, pattern, PatternEscape)).Select(g => g.Name!)
+            .Union(games.Where(g => EF.Functions.ILike(g.Mg!, pattern, PatternEscape)).Select(g => g.Mg!))
+            .Union(context.Polygons.Where(p => EF.Functions.ILike(p.PolygonName!, pattern, PatternEscape)).Select(p => p.PolygonName!))
             .OrderBy(name => name)
             .ToListAsync(ct);
     }
@@ -251,7 +251,9 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
                 null),
             GameListQuery.NewThisWeek => (NewThisWeek(context, today), NewThisWeekLimit),
             GameListQuery.DuplicateNames(var name) => (
-                ByDateDescending(CurrentDates(context).Where(IsPublished).Where(x => EF.Functions.ILike(x.Game.Name!, name))),
+                ByDateDescending(CurrentDates(context)
+                    .Where(IsPublished)
+                    .Where(x => EF.Functions.ILike(x.Game.Name!, EscapePattern(name), PatternEscape))),
                 null),
         };
 
@@ -325,20 +327,26 @@ internal sealed class GameRepository(IDbContextFactory<KogdaIgraDbContext> conte
         return [.. emails.Where(g => LegacyMapping.ToEmail(g.Email) is null).Select(g => g.Id)];
     }
 
-    /// <summary><c>get_search</c>: подстрока без учёта регистра; спецсимволы <c>ILIKE</c> в запросе работают, как в PHP.</summary>
+    /// <summary><c>get_search</c>: подстрока без учёта регистра.</summary>
     private static IQueryable<GameDateRow> Search(KogdaIgraDbContext context, string text)
     {
-        var pattern = $"%{text}%";
+        var pattern = $"%{EscapePattern(text)}%";
         return CurrentDates(context)
             .Where(IsPublished)
-            .Where(x => EF.Functions.ILike(x.Game.Name!, pattern)
-                || EF.Functions.ILike(x.Game.Mg!, pattern)
-                || EF.Functions.ILike(x.Game.Email!, pattern)
-                || context.Polygons.Any(p => p.PolygonId == x.Game.Polygon && EF.Functions.ILike(p.PolygonName!, pattern))
-                || EF.Functions.ILike(x.Game.Uri!, pattern)
-                || EF.Functions.ILike(x.Game.LjComm!, pattern)
-                || EF.Functions.ILike(x.Game.FbComm!, pattern));
+            .Where(x => EF.Functions.ILike(x.Game.Name!, pattern, PatternEscape)
+                || EF.Functions.ILike(x.Game.Mg!, pattern, PatternEscape)
+                || EF.Functions.ILike(x.Game.Email!, pattern, PatternEscape)
+                || context.Polygons.Any(p => p.PolygonId == x.Game.Polygon && EF.Functions.ILike(p.PolygonName!, pattern, PatternEscape))
+                || EF.Functions.ILike(x.Game.Uri!, pattern, PatternEscape)
+                || EF.Functions.ILike(x.Game.LjComm!, pattern, PatternEscape)
+                || EF.Functions.ILike(x.Game.FbComm!, pattern, PatternEscape));
     }
+
+    private const string PatternEscape = @"\";
+
+    /// <summary>Текст пользователя в шаблоне <c>ILIKE</c>: <c>%</c>, <c>_</c> и <c>\</c> — обычные символы.</summary>
+    private static string EscapePattern(string text)
+        => text.Replace(@"\", @"\\").Replace("%", @"\%").Replace("_", @"\_");
 
     /// <summary>
     /// <c>get_intersections</c>: другие опубликованные неотменённые игры, чья текущая дата имеет общие дни
