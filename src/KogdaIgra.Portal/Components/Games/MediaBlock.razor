@@ -1,8 +1,10 @@
-@* Фото и видео — appcode/media.php: сначала «Выбор модератора», внутри — по авторам.
-   «Изменить» и «Исправить» появятся вместе с правкой фото (#107). *@
+@* Фото и видео — appcode/media.php: сначала «Выбор модератора», внутри — по авторам. *@
 @using KogdaIgra.Domain.Calendar
 @using JoinRpg.Common.PrimitiveTypes
 @using KogdaIgra.Domain.Media
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
+@inject CurrentUser CurrentUser
 
 @if (Groups.Count > 0)
 {
@@ -34,6 +36,10 @@
                     {
                         <text> к игре <a href="/game/@photo.GameId.Value/">@GameNames.GetValueOrDefault(photo.GameId)</a></text>
                     }
+                    @if (viewer.CanLinkAuthor(author.Author))
+                    {
+                        <text> (<a href="@($"{ContentForms.LinkAuthorAddress}/?author={Uri.EscapeDataString(author.DisplayName)}")">Исправить</a>)</text>
+                    }
                     @if (photo.IsModeratorChoice)
                     {
                         <text> (<b>Выбор модератора</b>) </text>
@@ -41,6 +47,10 @@
                     @if (photo.Comment is { } comment)
                     {
                         <br><i>@comment</i>
+                    }
+                    @if (viewer.CanEdit(photo))
+                    {
+                        <br><a href="@($"{ContentForms.PhotoAddress}/?id={photo.Id.Value}")">Изменить</a>
                     }
                 </div>
             }
@@ -55,4 +65,8 @@
     /// <summary>Заданы — вместо автора показывается игра: так устроена страница самого автора.</summary>
     [Parameter]
     public IReadOnlyDictionary<KogdaIgraIdentification, string>? GameNames { get; set; }
+
+    private Viewer viewer = Viewer.Guest;
+
+    protected override async Task OnInitializedAsync() => viewer = await CurrentUser.GetViewer();
 }

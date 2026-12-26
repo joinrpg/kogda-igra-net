@@ -102,8 +102,17 @@ internal sealed class UserRepository(IDbContextFactory<KogdaIgraDbContext> conte
         _ = await context.UserPrivs.Where(p => p.Uid == id && p.Pid == (long)privilege).ExecuteDeleteAsync(ct);
     }
 
-    // Привязка автора — #107.
-    public Task LinkAuthor(AuthorName author, SiteUserIdentification userId, CancellationToken ct) => throw new NotImplementedException();
+    public Task LinkAuthor(AuthorName author, SiteUserIdentification userId, Actor actor, CancellationToken ct)
+        => contextFactory.InTransaction(async context =>
+        {
+            _ = await context.Reviews.Where(r => r.AuthorName == author.Value && r.AuthorId == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(r => r.AuthorId, userId).SetProperty(r => r.AuthorName, (string?)null), ct);
+            _ = await context.Photos.Where(p => p.PhotoAuthor == author.Value && p.AuthorId == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.AuthorId, userId).SetProperty(p => p.PhotoAuthor, (string?)null), ct);
+            var record = new UpdateLogRecord(UpdateType.AuthorLinkedToUser, new UpdateSubject.User(userId), author.Value);
+            await context.WriteUpdates([record], actor, clock.Now, ct);
+            return true;
+        }, ct);
 
     private async Task<IReadOnlyList<SiteUser>> Load(Expression<Func<User, bool>> filter, CancellationToken ct)
     {
@@ -115,21 +124,13 @@ internal sealed class UserRepository(IDbContextFactory<KogdaIgraDbContext> conte
     /// Уникальности почты в схеме нет, поэтому проверка и запись идут под блокировкой: иначе, например, два
     /// одновременных первых входа завели бы две учётки, и дальше вход по этой почте был бы ошибкой.
     /// </summary>
-    private async Task<T> WithEmailLock<T>(Email email, Func<KogdaIgraDbContext, Task<T>> action, CancellationToken ct)
-    {
-        await using var strategyContext = await contextFactory.CreateDbContextAsync(ct);
-        return await strategyContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+    private Task<T> WithEmailLock<T>(Email email, Func<KogdaIgraDbContext, Task<T>> action, CancellationToken ct)
+        => contextFactory.InTransaction(async context =>
         {
-            await using var context = await contextFactory.CreateDbContextAsync(ct);
-            await using var transaction = await context.Database.BeginTransactionAsync(ct);
             _ = await context.Database.ExecuteSqlAsync(
                 $"SELECT pg_advisory_xact_lock(hashtext(lower({email.Value})))", ct);
-
-            var result = await action(context);
-            await transaction.CommitAsync(ct);
-            return result;
-        });
-    }
+            return await action(context);
+        }, ct);
 
     /// <summary><c>try_login_user_by_email</c>: у новой учётки имя — сама почта.</summary>
     private async Task<SiteUser> FindOrCreate(KogdaIgraDbContext context, Email email, DateTimeOffset? lastVisit, CancellationToken ct)

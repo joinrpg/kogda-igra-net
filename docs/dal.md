@@ -23,7 +23,7 @@
 
 ## Что готово
 
-- `IGeographyRepository` — чтение: макрорегионы, субрегионы, полигоны, типы игр.
+- `IGeographyRepository` — макрорегионы, субрегионы, полигоны, типы игр; запись полигонов вместе с журналом.
 - `IUserRepository` — учётка с правами по id, имени и почте. Почта сравнивается целиком без учёта
   регистра; одна почта у двух учёток — `InvalidDataException`, а не выбор наугад.
   Учётка без имени — тоже `InvalidDataException`, в том числе в `GetAll`.
@@ -32,11 +32,13 @@
 - `IGameRepository` — чтение: `GetGame`, `GetCard` (с историей изменений — по запросу), `List` по всем `GameListQuery`,
   `FindByAllrpgEvent`, `GetYears`, `GetChangedSince`.
 
+- `IReviewRepository`, `IPhotoRepository` — чтение и запись: каждое изменение в одной транзакции с журналом и
+  пересчётом `review_count` или `photo_count`. `IUserRepository.LinkAuthor` — привязка текстового автора.
 - `IUpdateLogRepository` — `GetFeed`: все ленты `/lenta/*`. `GetEditorStatistics` — вместе с панелью управления (#92).
 - Запись в журнал — `JournalQueries.WriteUpdates`: общая для всех репозиториев, повтор за 15 минут обновляет
   время прежней записи. Вызывать в одной транзакции с самим изменением.
 
-Остальная запись (`Add`, `Save`, `SaveMerge`, `UpdateVkLikes`, полигоны, рецензии, фото) бросает
+Остальная запись (`Add`, `Save`, `SaveMerge`, `UpdateVkLikes`) бросает
 `NotImplementedException` или ещё не написана: её делает раздел, которому она нужна, вместе с `ki_years_cache`
 и денормализованными счётчиками.
 

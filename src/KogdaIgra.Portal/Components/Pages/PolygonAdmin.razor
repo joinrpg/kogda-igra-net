@@ -1,0 +1,103 @@
+@* Справочник полигонов — edit/polygons/index.php. Формы принимает PolygonAdminEndpoints. *@
+@page "/edit/polygons"
+@attribute [Authorize(Policy = nameof(Privilege.EditPolygons))]
+@using JoinRpg.Common.PrimitiveTypes
+@using KogdaIgra.Domain.Geography
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using Microsoft.AspNetCore.Authorization
+@inject IGeographyRepository Geography
+
+@{
+    const string Title = "Панель управления :: Полигоны";
+}
+
+<SitePage Title="@Title">
+    <h1>@Title</h1>
+    @if (message is not null)
+    {
+        <p style="@(isError ? "color:red" : null)">@message</p>
+    }
+    <table>
+        <tr>
+            <td colspan="2">
+                <form action="@PolygonAdminEndpoints.Address/" method="post" id="add">
+                    @Fields(0, "", DefaultRegion)
+                    <input type="submit" name="save" value="Добавить">
+                </form>
+            </td>
+        </tr>
+        @foreach (var (polygon, hasGames) in polygons)
+        {
+            var id = polygon.Id.Value;
+            <tr>
+                <td colspan="@(hasGames ? 2 : 1)">
+                    <form action="@PolygonAdminEndpoints.Address/" method="post" id="edit@(id)">
+                        @Fields(id, polygon.Name, polygon.Region)
+                        <input type="submit" name="save" value="Сохранить">
+                    </form>
+                </td>
+                @if (!hasGames)
+                {
+                    <td>
+                        <form action="@PolygonAdminEndpoints.Address/" method="post" id="delete@(id)">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="@id">
+                            <input type="submit" name="delete" value="Удалить">
+                        </form>
+                    </td>
+                }
+            </tr>
+        }
+    </table>
+</SitePage>
+
+@code {
+    [SupplyParameterFromQuery(Name = PolygonAdminEndpoints.ResultParameter)]
+    private string? Result { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    /// <summary>Субрегион 1 — Санкт-Петербург: он выбран в форме добавления в PHP.</summary>
+    private const Region DefaultRegion = (Region)1;
+
+    private IReadOnlyList<PolygonListItem> polygons = [];
+    private IReadOnlyList<RegionInfo> regions = [];
+    private string? message;
+    private bool isError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (message, isError) = Enum.TryParse<PolygonAdminResult>(Result, out var result)
+            ? result switch
+            {
+                PolygonAdminResult.Saved => ("Полигон добавлен", false),
+                PolygonAdminResult.Deleted => ("Полигон удален", false),
+                PolygonAdminResult.Invalid => ("Укажите название и регион", true),
+                PolygonAdminResult.HasGames => ("Полигон не удален: на нем есть игры", true),
+                PolygonAdminResult.NotFound => ("Такого полигона нет", true),
+                _ => ((string?)null, false),
+            }
+            : (null, false);
+        polygons = await Geography.GetPolygonsForEditing(HttpContext.RequestAborted);
+        regions = await Geography.GetRegions(HttpContext.RequestAborted);
+    }
+
+    private RenderFragment Fields(int id, string name, Region? selected) => @<text>
+        <label>Полигон:&nbsp;
+        <input type="text" name="polygon_name" maxlength="@PolygonAdminEndpoints.MaxNameLength" size="50" value="@name" required></label>&nbsp;&nbsp;
+        <input type="hidden" name="id" value="@id">
+        <input type="hidden" name="action" value="save">
+        <select name="sub_region_id" size="1" required>
+            @if (!regions.Any(r => r.Id == selected))
+            {
+                <option value="" selected>Не выбран</option>
+            }
+            @foreach (var region in regions)
+            {
+                <option value="@((int)region.Id)" selected="@(region.Id == selected)">@region.Name</option>
+            }
+        </select>&nbsp;&nbsp;
+    </text>;
+}

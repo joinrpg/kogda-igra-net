@@ -96,7 +96,6 @@ public class PhotoAndHelpTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(93)]
     public async Task PhotoEditingRequiresItsOwnPrivilege()
     {
         site.SkipIfUnavailable();
@@ -110,7 +109,6 @@ public class PhotoAndHelpTests(SiteFixture site)
     }
 
     [Test]
-    [NotPorted(93)]
     public async Task PhotoModeratorCanOpenPhotoWithRegisteredAuthor()
     {
         site.SkipIfUnavailable();

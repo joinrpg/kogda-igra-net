@@ -1,5 +1,4 @@
-@* Страница игры — game/index.php. id из строки запроса понимает только полный адрес, /game/?id=… — нет.
-   Кнопка «Добавить фотоотчет» появится вместе с правкой фото (#107). *@
+@* Страница игры — game/index.php. id из строки запроса понимает только полный адрес, /game/?id=… — нет. *@
 @page "/game"
 @page "/game/{RouteId:int:min(0)}"
 @page "/game/index.php"
@@ -61,6 +60,10 @@
                 {
                     <MenuButton Href="@GetGoogleCalendarLink(game)" Text="Добавить в Google Calendar" />
                 }
+                @if (canAddPhotos)
+                {
+                    <MenuButton Href="@($"/edit/game/{game.Id.Value}/photo/")" Text="Добавить фотоотчет" />
+                }
             </div>
         </div>
         <GameGrid Games="[card.Row]" IsGamePage="true" />
@@ -91,6 +94,7 @@
 
     private bool isLoaded;
     private bool hasEnded;
+    private bool canAddPhotos;
     private GameCard? card;
 
     protected override async Task OnInitializedAsync()
@@ -126,6 +130,7 @@
                 }
 
                 card = found;
+                canAddPhotos = viewer.CanAddPhotos;
                 hasEnded = found.Game.Schedule.Current.HasEnded(Clock.Today);
                 break;
         }
