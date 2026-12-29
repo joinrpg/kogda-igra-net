@@ -13,7 +13,7 @@
         <TestcontainersPackagesVersion>4.17.0</TestcontainersPackagesVersion>
     </PropertyGroup>
     <ItemGroup>
-        <PackageVersion Include="AngleSharp" Version="1.11.3" />
+        <PackageVersion Include="AngleSharp" Version="1.11.4" />
         <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="$(JoinRpgCommonPackagesVersion)" />
         <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
