@@ -9,7 +9,6 @@ namespace KogdaIgra.CompatTests;
 /// </para>
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(95)]
 public class ReviewEditingTests(SiteFixture site)
 {
     [Before(HookType.Test)]

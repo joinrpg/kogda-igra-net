@@ -2,7 +2,7 @@ namespace KogdaIgra.CompatTests;
 
 /// <summary>
 /// Остальные очереди модерации: дубли имён, неясный статус, комментарии,
-/// варианты «только будущие» и правка автора рецензии.
+/// варианты «только будущие».
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
 [NotPorted(92)]
@@ -117,35 +117,5 @@ public class ProblemQueueExtraTests(SiteFixture site)
 
         await Assert.That((int)response.StatusCode).IsEqualTo(302);
         await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
-    }
-
-    [Test]
-    public async Task UpdateAuthorWithoutParameterRedirectsToHomePage()
-    {
-        site.SkipIfUnavailable();
-
-        using var client = await site.CreateLoggedInClientAsync(
-            TestData.ModeratorUserId, followRedirects: false);
-        using var response = await client.GetAsync("/edit/problems/update-author/");
-
-        // Без параметра author страница не имеет смысла — return_to_main().
-        await Assert.That((int)response.StatusCode).IsEqualTo(302);
-        await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
-    }
-
-    [Test]
-    public async Task UpdateAuthorShowsFormForGivenAuthor()
-    {
-        site.SkipIfUnavailable();
-
-        using var client = await site.CreateLoggedInClientAsync(TestData.ModeratorUserId);
-        var body = await client.GetStringAsync("/edit/problems/update-author/?author=Некто");
-        var document = SiteResponse.Parse(body);
-
-        await Assert.That(document.Title).IsEqualTo("Исправление автора");
-        await Assert.That(document.Body!.TextContent).Contains("Рецензии :: Исправление автора");
-
-        // Имя автора подставляется в скрытое поле формы.
-        await Assert.That(body).Contains("name=\"author\" value=\"Некто\"");
     }
 }

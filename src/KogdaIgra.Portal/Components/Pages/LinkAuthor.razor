@@ -1,0 +1,52 @@
+@* Привязка текстового автора к учётке — edit/problems/update-author/index.php. Меняет данные, поэтому форма
+   отправляется POST, а не GET, как в PHP; принимает её ContentForms. *@
+@page "/edit/problems/update-author"
+@attribute [Authorize(Policy = nameof(Privilege.EditGames))]
+@using KogdaIgra.Domain.Users
+@using Microsoft.AspNetCore.Authorization
+
+@{
+    if (string.IsNullOrEmpty(Author))
+    {
+        return;
+    }
+}
+
+<SitePage Title="Рецензии :: Исправление автора" BrowserTitle="Исправление автора">
+    @if (Result == "done")
+    {
+        <p>Операция завершена. </p>
+    }
+    else
+    {
+        @if (Result == "unknown-user")
+        {
+            <p style="color:red">Такого пользователя нет, автор не изменён.</p>
+        }
+        <form action="@ContentForms.LinkAuthorAddress/" method="post" id="update_author">
+            <input type="hidden" name="author" value="@Author">
+            <strong>Имя автора</strong>: @Author<br>
+            <label for="username"><strong>Имя ЖЖ</strong>:</label><input type="text" name="username" id="username" value="@Author" required><br>
+            <input type="submit" value="Обновить">
+        </form>
+    }
+</SitePage>
+
+@code {
+    [SupplyParameterFromQuery(Name = "author")]
+    private string? Author { get; set; }
+
+    [SupplyParameterFromQuery(Name = "result")]
+    private string? Result { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    protected override void OnInitialized()
+    {
+        if (string.IsNullOrEmpty(Author))
+        {
+            HttpContext.Response.Redirect("/");
+        }
+    }
+}

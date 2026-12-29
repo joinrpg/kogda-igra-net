@@ -93,4 +93,11 @@ internal static class LegacyMapping
         ContentAuthor author = authorId is { Value: > 0 } id ? id : new AuthorName(authorName ?? "");
         return new ResolvedAuthor(author, username ?? authorName ?? "");
     }
+
+    /// <summary>Обратно: заполнена ровно одна из двух колонок.</summary>
+    public static (SiteUserIdentification? AuthorId, string? AuthorName) FromAuthor(ContentAuthor author) => author switch
+    {
+        SiteUserIdentification id => (id, null),
+        AuthorName name => (null, name.Value),
+    };
 }

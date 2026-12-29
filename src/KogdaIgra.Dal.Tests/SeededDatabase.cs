@@ -170,13 +170,24 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
 
     public CalendarClock Clock { get; } = new(TimeProvider.System);
 
+    /// <summary>
+    /// Часы репозиториев, которые пишут журнал о своих играх. База на все тесты одна, и свежие события попали бы
+    /// в «изменённые за неделю», которые в это же время проверяет другой тест.
+    /// </summary>
+    private static CalendarClock LastYearClock { get; } = new(new LastYearTimeProvider());
+
+    private sealed class LastYearTimeProvider : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow().AddYears(-1);
+    }
+
     internal GameRepository Games => new(new Factory(this), Clock);
 
     internal GeographyRepository Geography => new(new Factory(this));
 
-    internal ReviewRepository Reviews => new(new Factory(this));
+    internal ReviewRepository Reviews => new(new Factory(this), LastYearClock);
 
-    internal PhotoRepository Photos => new(new Factory(this));
+    internal PhotoRepository Photos => new(new Factory(this), LastYearClock);
 
     internal UserRepository Users => new(new Factory(this), Clock);
 

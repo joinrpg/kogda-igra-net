@@ -1,0 +1,142 @@
+@* Добавление и правка фото — edit/photo/index.php. Форму принимает ContentForms. Превью порт не хранит:
+   картинка берётся по самой ссылке, поэтому поля для файла нет. *@
+@page "/edit/photo"
+@page "/edit/game/{RouteGameId:int}/photo"
+@using JoinRpg.Common.PrimitiveTypes
+@using KogdaIgra.Domain.Authors
+@using KogdaIgra.Domain.Calendar
+@using KogdaIgra.Domain.Games
+@using KogdaIgra.Domain.Ids
+@using KogdaIgra.Domain.Repositories
+@using KogdaIgra.Domain.Users
+@using KogdaIgra.Portal.Auth
+@inject CurrentUser CurrentUser
+@inject IGameRepository Games
+@inject IPhotoRepository Photos
+
+@{
+    // Ещё загружается, либо ответ — редирект.
+    if (game is null || user is null)
+    {
+        return;
+    }
+
+    var name = game.Description.Name.Value;
+}
+
+<PageTitle>Фотоотчет к игре «@name»</PageTitle>
+
+<h1>Фотоотчет к игре «<a href="/game/@game.Id.Value/">@name</a>»</h1>
+@if (photo is null)
+{
+    <p>Поддерживаются также видеотчеты со следующих хостингов:</p>
+    <ul>
+        <li>Vimeo (ссылка должна выглядеть как vimeo.com/54374267)</li>
+        <li>YouTube</li>
+    </ul>
+}
+<form action="@ContentForms.PhotoAddress/" method="post" id="edit">
+    <table>
+        <tr>
+            <td><label for="photo_uri"><strong>Ссылка на альбом</strong></label></td>
+            <td><input type="text" id="photo_uri" name="photo_uri" size="100" maxlength="@ContentForms.MaxUriLength" value="@photo?.Photo.Link.RawUri" required></td>
+        </tr>
+        @if (isModerator)
+        {
+            <tr>
+                <td><label for="author_lj"><strong>Автор (ЖЖ)</strong></label></td>
+                <td><input type="text" id="author_lj" name="author_lj" size="100" maxlength="@ContentForms.MaxAuthorLength" value="@(photo?.Author.UserId is null ? "" : photo.Author.DisplayName)"></td>
+            </tr>
+            <tr>
+                <td><label for="photo_author"><strong>Автор (если нет ЖЖ)</strong></label></td>
+                <td><input type="text" id="photo_author" name="photo_author" size="100" maxlength="@ContentForms.MaxAuthorLength" value="@(photo?.Author.UserId is null ? photo?.Author.DisplayName : "")"></td>
+            </tr>
+            <tr>
+                <td><label for="photo_good_flag"><strong>Выбор модератора</strong></label></td>
+                <td>
+                    <select id="photo_good_flag" name="photo_good_flag" size="1">
+                        <option value="0">Обычная</option>
+                        <option value="1" selected="@(photo?.Photo.IsModeratorChoice == true)">Лучшая</option>
+                    </select>
+                </td>
+            </tr>
+        }
+        else
+        {
+            <tr><td>Автор</td><td><UserLink Username="@user.Username" /></td></tr>
+        }
+        <tr>
+            <td><label for="photo_comment"><strong>Комментарий</strong></label></td>
+            <td><input type="text" id="photo_comment" name="photo_comment" size="100" maxlength="@ContentForms.MaxCommentLength" value="@photo?.Photo.Comment"></td>
+        </tr>
+        <tr>
+            <td colspan="2">
+                <input type="hidden" name="action" value="save">
+                <input type="hidden" name="id" value="@(photo?.Photo.Id.Value ?? 0)">
+                <input type="hidden" name="game_id" value="@game.Id.Value">
+                <input type="submit" value="Сохранить">
+            </td>
+        </tr>
+    </table>
+</form>
+@if (photo is not null)
+{
+    <form action="@ContentForms.PhotoAddress/" method="post" id="delete" onsubmit="return confirm('Удалить фотоотчет?')">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="id" value="@photo.Photo.Id.Value">
+        <input type="submit" value="Удалить">
+    </form>
+}
+
+@code {
+    [Parameter]
+    public int? RouteGameId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "id")]
+    private string? QueryId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "game_id")]
+    private string? QueryGameId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    private Game? game;
+    private PhotoView? photo;
+    private SiteUser? user;
+    private bool isModerator;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var viewer = await CurrentUser.GetViewer();
+        user = await CurrentUser.Get();
+        isModerator = viewer.Has(Privilege.Photo);
+        if (!viewer.CanAddPhotos || !await Load(viewer))
+        {
+            HttpContext.Response.Redirect("/");
+        }
+    }
+
+    private async Task<bool> Load(Viewer viewer)
+    {
+        var ct = HttpContext.RequestAborted;
+        KogdaIgraIdentification? gameId = null;
+        if (int.TryParse(QueryId, out var photoId) && photoId > 0)
+        {
+            photo = await Photos.Get(new PhotoIdentification(photoId), ct);
+            if (photo is null || !viewer.CanEdit(photo.Photo))
+            {
+                return false;
+            }
+
+            gameId = photo.Photo.GameId;
+        }
+        else if (RouteGameId is { } id || int.TryParse(QueryGameId, out id))
+        {
+            gameId = id > 0 ? new KogdaIgraIdentification(id) : null;
+        }
+
+        game = gameId is not null && await Games.GetGame(gameId, ct) is GameLookup<Game>.Found(var found) ? found : null;
+        return game is not null;
+    }
+}
