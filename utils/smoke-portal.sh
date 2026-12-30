@@ -3,10 +3,13 @@
 # Поднимает свой Postgres в отдельной сети и всё за собой убирает. Схема — из образа PHP-версии,
 # как в compat-тестах: меню на каждой странице читает регионы и годы из базы.
 #
-#   utils/smoke-portal.sh [образ]
+# Служебные таблицы для входа создаёт в той же СУБД образ мигратора.
+#
+#   utils/smoke-portal.sh [образ портала] [образ мигратора]
 set -euo pipefail
 
 image="${1:-joinrpg/kogda-igra-portal:latest}"
+migrator="${2:-joinrpg/kogda-igra-migrator:latest}"
 php_image="${KOGDA_IGRA_IMAGE:-ghcr.io/joinrpg/kogda-igra:latest}"
 name="kogda-igra-smoke-$$"
 
@@ -58,4 +61,12 @@ page="$(get "")" || fail "главная не открывается"
 stylesheet="$(grep -o 'default[^"]*\.css' <<< "$page" | head -n 1)"
 [[ "$(get "$stylesheet")" == *".menu_strip"* ]] || fail "стили /$stylesheet не отдаются"
 
-echo "Образ $image работает"
+# К этому моменту база точно готова: портал её уже видел.
+service_db="Host=$name-db;Database=service;Username=postgres;Password=smoke"
+docker run --rm --network "$name" \
+  -e "ConnectionStrings__KogdaIgraAuth=$service_db" -e "ConnectionStrings__DataProtection=$service_db" \
+  "$migrator" > /dev/null || { echo "ОШИБКА: мигратор завершился с кодом $?" >&2; exit 1; }
+tables="$(docker exec "$name-db" psql -U postgres -d service -Atc '\dt')"
+[[ "$tables" == *OpenIddictTokens* && "$tables" == *DataProtectionKeys* ]] || fail "мигратор не создал таблицы: $tables"
+
+echo "Образы $image и $migrator работают"

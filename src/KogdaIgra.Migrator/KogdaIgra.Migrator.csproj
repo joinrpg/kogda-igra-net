@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Создаёт и обновляет служебные таблицы (OpenIddict, DataProtection) перед выкладкой портала.
+    Основную базу не трогает: её схемой владеет PHP-версия.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
+    <ContainerRuntimeIdentifier>linux-x64</ContainerRuntimeIdentifier>
+    <ContainerRepository>joinrpg/kogda-igra-migrator</ContainerRepository>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="JoinRpg.Common.WebInfrastructure" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\KogdaIgra.Dal\KogdaIgra.Dal.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

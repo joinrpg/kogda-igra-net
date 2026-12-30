@@ -20,5 +20,8 @@ public sealed class SiteOptions
     /// <summary>Приложение ВКонтакте для кнопки «Нравится» на странице игры. Не задано — кнопки нет.</summary>
     public int? VkAppId { get; set; }
 
+    /// <summary>Разрешить вход по http, без Secure у cookie входа. Только для тестов и локального запуска.</summary>
+    public bool AllowHttpLogin { get; set; }
+
     public string GetEditorsEmail() => string.IsNullOrWhiteSpace(EditorsEmail) ? $"rpg@{Host}" : EditorsEmail;
 }

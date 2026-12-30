@@ -1,4 +1,6 @@
+using System.Collections.Specialized;
 using System.Text.Json;
+using System.Web;
 
 namespace KogdaIgra.CompatTests;
 
@@ -6,12 +8,11 @@ namespace KogdaIgra.CompatTests;
 /// Контракт входа через JoinRPG — <c>/login/joinrpg/</c>.
 /// Authorization Code flow с PKCE; учётные записи сопоставляются по адресу почты.
 /// <para>
-/// Сервер входа подменён: его адрес берётся из <c>JOINRPG_ID_BASE</c>, поэтому
-/// харнесс поднимает свой по обычному HTTP. Сертификат не нужен, PHP-код не меняется.
+/// Сервер входа подменён: его адрес — настройка сайта, поэтому харнесс поднимает свой по обычному HTTP.
+/// Сертификат не нужен, PHP-код не меняется.
 /// </para>
 /// </summary>
 [ClassDataSource<SiteFixture>(Shared = SharedType.PerTestSession)]
-[NotPorted(89)]
 public class OAuthLoginTests(SiteFixture site)
 {
     [Before(HookType.Test)]
@@ -25,19 +26,29 @@ public class OAuthLoginTests(SiteFixture site)
     }
 
     /// <summary>
-    /// Проходит первый шаг входа и возвращает клиента с живой сессией и значение
-    /// <c>state</c>, которое приложение положило в сессию. Без этого шага обратный
-    /// вызов отвергается: сравнивать будет не с чем.
+    /// Начатый вход: клиент с живой сессией и то, что сайт отправил на сервер входа. Адрес возврата берётся
+    /// оттуда же, как его взял бы настоящий сервер: у PHP и порта он разный (docs/divergences.md).
     /// </summary>
-    private async Task<(HttpClient Client, string State)> StartLoginAsync()
+    private sealed record LoginAttempt(HttpClient Client, NameValueCollection Query) : IDisposable
+    {
+        public string State => Query["state"]!;
+
+        public string RedirectUri => Query["redirect_uri"]!;
+
+        /// <summary>Возврат с сервера входа. Поддельный сервер отдаст nonce обратно в id_token; PHP его не шлёт.</summary>
+        public Task<HttpResponseMessage> ReturnAsync(string code, string? state = null)
+            => Client.GetAsync(
+                $"{RedirectUri}?code={Uri.EscapeDataString($"{code}~{Query["nonce"]}")}&state={Uri.EscapeDataString(state ?? State)}");
+
+        public void Dispose() => Client.Dispose();
+    }
+
+    /// <summary>Проходит первый шаг. Без него обратный вызов отвергается: сравнивать state будет не с чем.</summary>
+    private async Task<LoginAttempt> StartLoginAsync()
     {
         var client = site.CreateClient(followRedirects: false);
         using var response = await client.GetAsync("/login/joinrpg/");
-
-        var location = response.Headers.Location!.OriginalString;
-        var query = System.Web.HttpUtility.ParseQueryString(new Uri(location).Query);
-
-        return (client, query["state"]!);
+        return new LoginAttempt(client, HttpUtility.ParseQueryString(response.Headers.Location!.Query));
     }
 
     private async Task<long> UserCountAsync(string email)
@@ -53,14 +64,26 @@ public class OAuthLoginTests(SiteFixture site)
 
         await Assert.That((int)response.StatusCode).IsEqualTo(302);
 
-        var location = new Uri(response.Headers.Location!.OriginalString);
-        var query = System.Web.HttpUtility.ParseQueryString(location.Query);
+        var location = response.Headers.Location!;
+        var query = HttpUtility.ParseQueryString(location.Query);
 
         await Assert.That(location.AbsolutePath).IsEqualTo("/connect/authorize");
         await Assert.That(query["client_id"]).IsEqualTo(SiteFixture.OAuthClientId);
         await Assert.That(query["response_type"]).IsEqualTo("code");
-        await Assert.That(query["scope"]).IsEqualTo("openid email");
         await Assert.That(query["code_challenge_method"]).IsEqualTo("S256");
+        await Assert.That(new Uri(query["redirect_uri"]!).Authority).IsEqualTo(site.BaseUrl.Authority);
+
+        // Без scope email сервер не сообщит почту, а учётка ищется по ней.
+        var scopes = query["scope"]!.Split(' ');
+        await Assert.That(scopes).Contains("openid");
+        await Assert.That(scopes).Contains("email");
+
+        // Точные значения у порта задаёт общий пакет (docs/divergences.md), а контракт PHP закреплён целиком.
+        if (CurrentTarget.Value == CompatTarget.Php)
+        {
+            await Assert.That(query["scope"]).IsEqualTo("openid email");
+            await Assert.That(query["redirect_uri"]).IsEqualTo($"http://{site.BaseUrl.Authority}/login/joinrpg/");
+        }
 
         // state и challenge генерируются из случайных байтов и кодируются
         // в base64url — без символов +, / и хвостовых =.
@@ -79,35 +102,32 @@ public class OAuthLoginTests(SiteFixture site)
     {
         site.SkipIfUnavailable();
 
-        var (first, firstState) = await StartLoginAsync();
-        first.Dispose();
-        var (second, secondState) = await StartLoginAsync();
-        second.Dispose();
+        using var first = await StartLoginAsync();
+        using var second = await StartLoginAsync();
 
-        await Assert.That(firstState).IsNotEqualTo(secondState);
+        await Assert.That(first.State).IsNotEqualTo(second.State);
     }
 
     [Test]
-    [NotPorted(95)]
     public async Task SuccessfulCallbackCreatesUserByEmail()
     {
         site.SkipIfUnavailable();
 
         const string email = "новичок@example.com";
 
-        var (client, state) = await StartLoginAsync();
-        using (client)
-        {
-            using var response = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(email)}&state={Uri.EscapeDataString(state)}");
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync(email);
 
-            // Успех или отказ — ответ одинаковый, редирект на главную.
-            await Assert.That((int)response.StatusCode).IsEqualTo(302);
-            await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
-        }
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
+        await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
 
-        // Пользователя с таким адресом не было — он заводится.
+        // Пользователя с таким адресом не было — он заводится, имя — сам адрес.
         await Assert.That(await UserCountAsync(email)).IsEqualTo(1);
+
+        var home = SiteResponse.Parse(await login.Client.GetStringAsync("/")).Body!.TextContent;
+        await Assert.That(home).Contains(email);
+        await Assert.That(home).Contains("Выйти");
+        await Assert.That(home).DoesNotContain("Войти через JoinRPG");
     }
 
     [Test]
@@ -121,18 +141,16 @@ public class OAuthLoginTests(SiteFixture site)
 
         var before = await Database.CountAsync(site.ConnectionString, "users", "1 = 1");
 
-        var (client, state) = await StartLoginAsync();
-        using (client)
-        {
-            using var response = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(email)}&state={Uri.EscapeDataString(state)}");
-        }
-
-        var after = await Database.CountAsync(site.ConnectionString, "users", "1 = 1");
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync(email);
 
         // Новая запись не создаётся: адрес уже принадлежит модератору.
-        await Assert.That(after).IsEqualTo(before);
+        await Assert.That(await Database.CountAsync(site.ConnectionString, "users", "1 = 1")).IsEqualTo(before);
         await Assert.That(await UserCountAsync(email)).IsEqualTo(1);
+
+        // Вошедший получает права этой учётки.
+        var home = SiteResponse.Parse(await login.Client.GetStringAsync("/")).Body!.TextContent;
+        await Assert.That(home).Contains("Панель\u00a0управления");
     }
 
     [Test]
@@ -140,14 +158,8 @@ public class OAuthLoginTests(SiteFixture site)
     {
         site.SkipIfUnavailable();
 
-        const string email = "проверка-обмена@example.com";
-
-        var (client, state) = await StartLoginAsync();
-        using (client)
-        {
-            using var response = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(email)}&state={Uri.EscapeDataString(state)}");
-        }
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync("проверка-обмена@example.com");
 
         // Смотрим, что именно приложение прислало на сервер входа.
         var exchange = site.IdentityProviderRequests
@@ -165,10 +177,10 @@ public class OAuthLoginTests(SiteFixture site)
         var verifier = exchange.GetProperty("code_verifier").GetString()!;
         await Assert.That(verifier).IsNotEmpty();
         await Assert.That(verifier).DoesNotContain("=");
+        await Assert.That(verifier).IsNotEqualTo(login.Query["code_challenge"]);
 
         // redirect_uri должен совпадать с тем, что уходил на первом шаге.
-        await Assert.That(exchange.GetProperty("redirect_uri").GetString())
-            .IsEqualTo($"http://{site.BaseUrl.Authority}/login/joinrpg/");
+        await Assert.That(exchange.GetProperty("redirect_uri").GetString()).IsEqualTo(login.RedirectUri);
     }
 
     [Test]
@@ -178,37 +190,31 @@ public class OAuthLoginTests(SiteFixture site)
 
         const string email = "подделка@example.com";
 
-        var (client, _) = await StartLoginAsync();
-        using (client)
-        {
-            // Чужой state — защита от CSRF. Сверка идёт через hash_equals.
-            using var response = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(email)}&state=не-тот-state");
-
-            await Assert.That((int)response.StatusCode).IsEqualTo(302);
-        }
-
-        await Assert.That(await UserCountAsync(email)).IsEqualTo(0);
-    }
-
-    [Test]
-    public async Task CallbackWithoutStartedFlowIsRejected()
-    {
-        site.SkipIfUnavailable();
-
-        const string email = "без-начала@example.com";
-
-        // Ни state, ни verifier в сессии нет — обмен кода даже не начинается.
-        using var client = site.CreateClient(followRedirects: false);
-        using var response = await client.GetAsync(
-            $"/login/joinrpg/?code={Uri.EscapeDataString(email)}&state=что-угодно");
+        // Чужой state — защита от CSRF.
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync(email, state: "не-тот-state");
 
         await Assert.That((int)response.StatusCode).IsEqualTo(302);
         await Assert.That(await UserCountAsync(email)).IsEqualTo(0);
     }
 
     [Test]
-    [NotPorted(95)]
+    public async Task CallbackInAnotherBrowserIsRejected()
+    {
+        site.SkipIfUnavailable();
+
+        const string email = "без-начала@example.com";
+
+        // state настоящий, но вход начинал другой браузер: так жертву заводят в чужую учётку.
+        using var login = await StartLoginAsync();
+        using var victim = login with { Client = site.CreateClient(followRedirects: false) };
+        using var response = await victim.ReturnAsync(email);
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
+        await Assert.That(await UserCountAsync(email)).IsEqualTo(0);
+    }
+
+    [Test]
     public async Task StateIsConsumedSoCodeCannotBeReplayed()
     {
         site.SkipIfUnavailable();
@@ -216,17 +222,11 @@ public class OAuthLoginTests(SiteFixture site)
         const string first = "первый-вход@example.com";
         const string second = "повтор@example.com";
 
-        var (client, state) = await StartLoginAsync();
-        using (client)
-        {
-            using var ok = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(first)}&state={Uri.EscapeDataString(state)}");
+        using var login = await StartLoginAsync();
+        using var ok = await login.ReturnAsync(first);
 
-            // state и verifier вычищаются из сессии сразу, ещё до обмена кода,
-            // поэтому повторный вызов с тем же state уже не проходит.
-            using var replay = await client.GetAsync(
-                $"/login/joinrpg/?code={Uri.EscapeDataString(second)}&state={Uri.EscapeDataString(state)}");
-        }
+        // state одноразовый, поэтому повторный вызов с ним уже не проходит.
+        using var replay = await login.ReturnAsync(second);
 
         await Assert.That(await UserCountAsync(first)).IsEqualTo(1);
         await Assert.That(await UserCountAsync(second)).IsEqualTo(0);
@@ -238,8 +238,9 @@ public class OAuthLoginTests(SiteFixture site)
         site.SkipIfUnavailable();
 
         // Пользователь отказал в доступе: приложение молча возвращает на главную.
-        using var client = site.CreateClient(followRedirects: false);
-        using var response = await client.GetAsync("/login/joinrpg/?error=access_denied");
+        using var login = await StartLoginAsync();
+        using var response = await login.Client.GetAsync(
+            $"{login.RedirectUri}?error=access_denied&state={Uri.EscapeDataString(login.State)}");
 
         await Assert.That((int)response.StatusCode).IsEqualTo(302);
         await Assert.That(response.Headers.Location!.OriginalString).IsEqualTo("/");
@@ -254,18 +255,32 @@ public class OAuthLoginTests(SiteFixture site)
 
         var before = await Database.CountAsync(site.ConnectionString, "users", "1 = 1");
 
-        var (client, state) = await StartLoginAsync();
-        using (client)
-        {
-            // deny-token: сервер не отдал access_token.
-            // deny-email: токен выдан, но в user_info нет адреса почты.
-            using var response = await client.GetAsync(
-                $"/login/joinrpg/?code={code}&state={Uri.EscapeDataString(state)}");
+        // deny-token: сервер не отдал access_token.
+        // deny-email: токен выдан, но в user_info нет адреса почты.
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync(code);
 
-            await Assert.That((int)response.StatusCode).IsEqualTo(302);
-        }
-
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
         await Assert.That(await Database.CountAsync(site.ConnectionString, "users", "1 = 1"))
             .IsEqualTo(before);
+        await Assert.That(await login.Client.GetStringAsync("/")).Contains("Войти через JoinRPG");
+    }
+
+    /// <summary>
+    /// PHP не смотрит, подтверждена ли почта на сервере входа, порт — смотрит (docs/divergences.md). Ожидание
+    /// зависит от цели намеренно: расхождение касается безопасности, и непроверенным на порте его не оставить.
+    /// </summary>
+    [Test]
+    public async Task UnverifiedEmailOpensAccountOnlyInPhp()
+    {
+        site.SkipIfUnavailable();
+
+        using var login = await StartLoginAsync();
+        using var response = await login.ReturnAsync("unverified:moderator@example.com");
+
+        await Assert.That((int)response.StatusCode).IsEqualTo(302);
+
+        var home = await login.Client.GetStringAsync("/");
+        await Assert.That(home.Contains("Выйти")).IsEqualTo(CurrentTarget.Value == CompatTarget.Php);
     }
 }

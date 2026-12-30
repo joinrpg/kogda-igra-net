@@ -39,6 +39,24 @@
 | `/health` | все проверки, JSON |
 | `/metrics` | метрики для Prometheus |
 
+## Вход
+
+Вход — `AddJoinRpgAuthentication` из `JoinRpg.Common.WebInfrastructure`, обёрнутый в `Auth/JoinRpgLogin.cs`:
+
+- `/login/joinrpg/` и `/login` начинают вход, `/signin-joinrpg` — адрес возврата, `/logout` — выход. Адрес возврата
+  каждой среды нужно разрешить клиенту на id.joinrpg.ru.
+- Учётку по почте находит или создаёт `SiteLoginHandler`. Почта обязана быть подтверждена на joinrpg.ru: по ней
+  решается, в чью учётку пустить. Отказ показывает `/login/failed`, прочие ошибки возвращают на главную, как в PHP.
+- Служебные таблицы создаёт и обновляет `KogdaIgra.Migrator`; его запускают до портала. Основную базу он не трогает.
+- Реплика портала должна быть одна: незавершённый вход зашифрован ключом, который общий пакет создаёт в контейнере
+  (`AddDevelopmentEncryptionCertificate`). Начатый вход не переживает и перезапуск: придётся нажать «Войти» ещё раз.
+- Каждое начало входа — строка в `OpenIddictTokens`, старые пока никто не удаляет. От роботов `/login` закрыт в `robots.txt`.
+- Журнал OpenIddict приглушён до `Warning`: на уровне `Information` он пишет почту вошедших.
+
+```bash
+ConnectionStrings__KogdaIgraAuth=… ConnectionStrings__DataProtection=… dotnet run --project src/KogdaIgra.Migrator
+```
+
 ## Настройки
 
 Свои настройки — типизированные options (`AddOptions<T>().BindConfiguration(...)`), чтения `IConfiguration[...]`
@@ -47,8 +65,12 @@
 | Ключ | Обязателен | Зачем |
 |---|---|---|
 | `ConnectionStrings:KogdaIgra` | да, без него приложение не стартует | основная база, общая с PHP-версией |
-| `ConnectionStrings:DataProtection` | нет | ключи Data Protection в базе; без него ключи живут до перезапуска. Понадобится для входа |
+| `ConnectionStrings:DataProtection` | нет | ключи Data Protection в базе; без него ключи живут до перезапуска, и все выходят из учёток |
+| `ConnectionStrings:KogdaIgraAuth` | если включён вход | таблицы OpenIddict; база может быть той же, что у `DataProtection`, но не основной |
+| `JoinRpgOidc:ClientId`, `JoinRpgOidc:ClientSecret` | нет | клиент на id.joinrpg.ru. Без секции `JoinRpgOidc` сайт работает, но войти нельзя |
+| `JoinRpgOidc:Issuer` | нет, по умолчанию `https://id.joinrpg.ru/` | адрес сервера входа |
 | `HttpsRedirection:Enabled` | нет, по умолчанию `true` | `false` отключает редирект на https и HSTS |
+| `Site:AllowHttpLogin` | нет, по умолчанию `false` | `true` разрешает вход по http; только для тестов и локального запуска |
 | `Site:Host` | нет, по умолчанию `kogda-igra.ru` | публичный адрес (`SITENAME_HOST` в PHP), из него собирается почта редакции |
 | `Site:EditorsEmail` | нет, по умолчанию `rpg@<Site:Host>` | почта редакции, если сайт открыт на другом адресе (бета) |
 | `Site:Banner` | нет | объявление над меню (`SITE_BANNER`), уровень — в начале: `INFO:`, `WARN:`, `DANGER:` |
@@ -71,12 +93,13 @@ Dockerfile нет: образ собирает SDK, как в bastilia-rating и
 
 ```bash
 dotnet publish src/KogdaIgra.Portal --os linux --arch x64 -c Release -t:PublishContainer
-utils/smoke-portal.sh                       # старт, пробы и главная на собранном образе
+dotnet publish src/KogdaIgra.Migrator --os linux --arch x64 -c Release -t:PublishContainer
+utils/smoke-portal.sh                       # мигратор, старт, пробы и главная на собранных образах
 ```
 
 CI ([build.yml](../.github/workflows/build.yml)) собирает и проверяет образ на каждом PR, а после слияния в `master`
-публикует его в Selectel Container Registry: `cr.selcloud.ru/joinrpg/kogda-igra-portal`, теги — версия и `latest`.
-На время переезда в Yandex Cloud тот же образ с теми же тегами уходит и в Yandex Container Registry:
+публикует в Selectel Container Registry: `cr.selcloud.ru/joinrpg/kogda-igra-portal` и `…/kogda-igra-migrator`, теги — версия и `latest`.
+На время переезда в Yandex Cloud образ портала (мигратор — пока нет) с теми же тегами уходит и в Yandex Container Registry:
 `cr.yandex/crp3fr717nr1rn78qeij/kogda-igra-portal`. Вход туда — через GitHub OIDC (environment `yc-registry`), секрет не нужен.
 
 Версия считается от последнего тега `v*`: после `v2027.1` это `2027.1.N`, где N — число коммитов в master после тега.
