@@ -1,7 +1,8 @@
 using System.Collections.Immutable;
-using KogdaIgra.Domain.Validation;
+using KogdaIgra.Domain.Games;
+using KogdaIgra.Services.Validation;
 
-namespace KogdaIgra.Domain.Games;
+namespace KogdaIgra.Services.Games;
 
 /// <summary>
 /// Сырой ввод формы игры — то, что пришло из POST, без веб-типов. Portal биндит форму в свою модель,

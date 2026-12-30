@@ -13,7 +13,8 @@ kogda-igra.ru — календарь ролевых игр (LARP). Сайт су
 
 Сейчас в репозитории есть compat-харнесс (`src/KogdaIgra.CompatTests`), доменная модель
 (`src/KogdaIgra.Domain` + unit-тесты правил `src/KogdaIgra.Domain.Tests`, см.
-[docs/domain-model.md](docs/domain-model.md) и [ADR 004](docs/adr004-domain-model.md)), хранилище
+[docs/domain-model.md](docs/domain-model.md) и [ADR 004](docs/adr004-domain-model.md)), начало сценариев
+(`src/KogdaIgra.Services`: пока только разбор форм, тесты — `src/KogdaIgra.Services.Tests`), хранилище
 (`src/KogdaIgra.Dal`, [docs/dal.md](docs/dal.md)) и каркас портала (`src/KogdaIgra.Portal`,
 [docs/portal.md](docs/portal.md)).
 
@@ -83,7 +84,7 @@ COMPAT_TARGET=dotnet dotnet test --project src/KogdaIgra.CompatTests/KogdaIgra.C
 Если тест невозможно прогнать против PHP-версии — это повод остановиться и подумать, а не повод
 написать тест «только для .NET». Скорее всего, либо тест проверяет не то, либо харнесс чего-то не умеет.
 
-- Исключение — `KogdaIgra.Domain.Tests`: unit-тесты чистых правил домена без сайта. Каждое правило там —
+- Исключение — `KogdaIgra.Domain.Tests` и `KogdaIgra.Services.Tests`: unit-тесты чистых правил без сайта. Каждое правило там —
   перенос конкретной PHP-функции, и тест называет её в комментарии; поведение сайта целиком по-прежнему
   закрепляют только compat-тесты.
 - Исключение — `KogdaIgra.Dal.Tests`: репозитории против настоящего Postgres со схемой из образа PHP-версии

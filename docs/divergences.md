@@ -146,5 +146,5 @@
 | Игра у сохранённого фото | `game_id` берётся из POST, фото можно перенести в другую игру | игра не меняется | нет |
 | Письмо о сохранении фото (`PhotoUpdatedEmail`) | уходит на адрес самого сайта: получатель не задан | не отправляется | нет |
 | Имя в журнале привязки автора (тип 18) | вместе с кавычками SQL: `'Автор'` | без кавычек | `AuthorLinkingTests.ReviewsAndPhotosOfAuthorAreLinkedToUser` |
-| Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription`: не пустое, не длиннее 100 | вопрос 35 |
-| Сайт игры (`do_game_update`) | сервер не проверяет | `GameInput.ParseDescription`: `http`/`https`-адрес с доменным именем, схему можно не писать; неизменённый старый сайт не проверяется | вопрос 34 |
+| Название игры (`do_game_update`) | сервер не проверяет (только `required`/`maxlength` в HTML) | `GameInput.ParseDescription` (Services): не пустое, не длиннее 100 | вопрос 35 |
+| Сайт игры (`do_game_update`) | сервер не проверяет | `GameInput.ParseDescription` (Services): `http`/`https`-адрес с доменным именем, схему можно не писать; неизменённый старый сайт не проверяется | вопрос 34 |
