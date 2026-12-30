@@ -143,6 +143,27 @@ jobs:
         projects: |
           joinrpg/kogda-igra-portal=${{ env.PORTAL_PROJECT }}
 
+    # TODO: на время переезда в Yandex Cloud пишем в оба облака
+    - name: Log in to Yandex Container Registry
+      if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
+      uses: yc-actions/yc-cr-login@v3
+      with:
+        yc-sa-json-credentials: ${{ secrets.YANDEX_CR_SA_KEY_JSON }}
+
+    # Пушим тот же локальный образ, что ушёл в Selectel: повторный publish-dotnet-containers
+    # с другим registry собрал бы образ заново, и дайджесты в двух реестрах могли бы разойтись.
+    - name: Push portal image to Yandex
+      if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
+      env:
+        IMAGE: joinrpg/kogda-igra-portal
+        TARGET: cr.yandex/crp3fr717nr1rn78qeij/kogda-igra-portal
+      run: |
+        set -euo pipefail
+        for tag in "${CALCULATED_VERSION}" latest; do
+          docker tag "${IMAGE}:${tag}" "${TARGET}:${tag}"
+          docker push --quiet "${TARGET}:${tag}"
+        done
+
   # Единственная проверка, которую требует ruleset master. Имя не менять: без него PR не вольётся.
   # always() обязателен: без него при упавшей зависимости job пропускается, а пропуск GitHub считает успехом.
   build:
