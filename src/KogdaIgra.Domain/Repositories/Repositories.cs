@@ -85,6 +85,10 @@ public interface IGeographyRepository
     /// <summary>Макрорегионы без псевдорегиона «Все игры».</summary>
     Task<IReadOnlyList<MacroRegionInfo>> GetMacroRegions(CancellationToken ct);
 
+    /// <summary>
+    /// Субрегионы для выпадающих списков (<c>get_region_dict</c>): по названию макрорегиона, затем по своему; без тех,
+    /// чьего макрорегиона в базе нет.
+    /// </summary>
     Task<IReadOnlyList<RegionInfo>> GetRegions(CancellationToken ct);
 
     /// <summary>
@@ -95,9 +99,15 @@ public interface IGeographyRepository
 
     Task<IReadOnlyList<GameType>> GetGameTypes(CancellationToken ct);
 
-    Task<PolygonIdentification> SavePolygon(Polygon polygon, IReadOnlyList<UpdateLogRecord> events, CancellationToken ct);
+    /// <summary>Настоящие полигоны (без мета-полигонов) по макрорегиону, субрегиону и названию.</summary>
+    Task<IReadOnlyList<PolygonListItem>> GetPolygonsForEditing(CancellationToken ct);
 
-    Task DeletePolygon(PolygonIdentification id, UpdateLogRecord @event, CancellationToken ct);
+    Task<PolygonIdentification> AddPolygon(string name, Region region, Actor actor, CancellationToken ct);
+
+    /// <summary><see langword="false"/> — настоящего полигона с таким номером нет: мета-полигоны не правятся.</summary>
+    Task<bool> UpdatePolygon(PolygonIdentification id, string name, Region region, Actor actor, CancellationToken ct);
+
+    Task<PolygonDeletion> DeletePolygon(PolygonIdentification id, Actor actor, CancellationToken ct);
 }
 
 public interface IReviewRepository

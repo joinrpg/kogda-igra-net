@@ -183,7 +183,7 @@ public sealed class SeededDatabase : IAsyncInitializer, IAsyncDisposable
 
     internal GameRepository Games => new(new Factory(this), Clock);
 
-    internal GeographyRepository Geography => new(new Factory(this));
+    internal GeographyRepository Geography => new(new Factory(this), LastYearClock);
 
     internal ReviewRepository Reviews => new(new Factory(this), LastYearClock);
 
