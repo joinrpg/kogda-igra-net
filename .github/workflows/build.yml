@@ -110,7 +110,7 @@ jobs:
 
     - name: Calculate version  # заполняет env.CALCULATED_VERSION
       id: version
-      uses: joinrpg/deploy-actions/calculate-version@v1.2
+      uses: joinrpg/deploy-actions/calculate-version@v1.2.1
       with:
         ref-name: ${{ github.ref_name }}
         ref-type: ${{ github.ref_type }}
@@ -134,14 +134,14 @@ jobs:
     # Публикация — только из master основного репозитория: у PR, очереди слияния и форков секретов нет или не должно быть.
     - name: Log in to Selectel Container Registry
       if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
-      uses: joinrpg/deploy-actions/selectel-cr-login@v1.2
+      uses: joinrpg/deploy-actions/selectel-cr-login@v1.2.1
       with:
         username: ${{ secrets.SELECTEL_CR_USERNAME }}
         password: ${{ secrets.SELECTEL_CR_PASSWORD }}
 
     - name: Publish portal image
       if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
-      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1.2
+      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1.2.1
       with:
         version: ${{ env.CALCULATED_VERSION }}
         extra-publish-args: --no-build
@@ -181,7 +181,7 @@ jobs:
     # Тот же образ, что ушёл в Selectel, без пересборки. Совпадение дайджестов здесь не проверяется:
     # у образа из артефакта дайджеста из Selectel нет.
     - name: Mirror portal image to Yandex
-      uses: joinrpg/deploy-actions/yandex-mirror@v1.2
+      uses: joinrpg/deploy-actions/yandex-mirror@v1.2.1
       with:
         artifact: ${{ env.IMAGE_ARTIFACT }}
         yc-sa-id: ajel4lr42aqnr553sueg  # joinrpg-ci-uploader
