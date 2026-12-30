@@ -76,6 +76,8 @@ utils/smoke-portal.sh                       # старт, пробы и глав
 
 CI ([build.yml](../.github/workflows/build.yml)) собирает и проверяет образ на каждом PR, а после слияния в `master`
 публикует его в Selectel Container Registry: `cr.selcloud.ru/joinrpg/kogda-igra-portal`, теги — версия и `latest`.
+На время переезда в Yandex Cloud тот же образ с теми же тегами уходит и в Yandex Container Registry:
+`cr.yandex/crp3fr717nr1rn78qeij/kogda-igra-portal`. Вход туда — через GitHub OIDC (environment `yc-registry`), секрет не нужен.
 
-Пока в репозитории нет тега `v*`, версия всегда вида `0.1.0-master-c0000-sha<коммит>`: уникальна, но не растёт.
+Версия считается от последнего тега `v*`: после `v2027.1` это `2027.1.N`, где N — число коммитов в master после тега.
 Выкладывать нужно по версии, а не по `latest`: при двух слияниях подряд его может перезаписать более старая сборка.
