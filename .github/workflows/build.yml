@@ -110,7 +110,7 @@ jobs:
 
     - name: Calculate version  # заполняет env.CALCULATED_VERSION
       id: version
-      uses: joinrpg/deploy-actions/calculate-version@v1.1
+      uses: joinrpg/deploy-actions/calculate-version@v1.2
       with:
         ref-name: ${{ github.ref_name }}
         ref-type: ${{ github.ref_type }}
@@ -134,14 +134,14 @@ jobs:
     # Публикация — только из master основного репозитория: у PR, очереди слияния и форков секретов нет или не должно быть.
     - name: Log in to Selectel Container Registry
       if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
-      uses: joinrpg/deploy-actions/selectel-cr-login@v1.1
+      uses: joinrpg/deploy-actions/selectel-cr-login@v1.2
       with:
         username: ${{ secrets.SELECTEL_CR_USERNAME }}
         password: ${{ secrets.SELECTEL_CR_PASSWORD }}
 
     - name: Publish portal image
       if: github.event_name == 'push' && github.repository == 'joinrpg/kogda-igra-net'
-      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1.1
+      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1.2
       with:
         version: ${{ env.CALCULATED_VERSION }}
         extra-publish-args: --no-build
@@ -178,24 +178,13 @@ jobs:
       id-token: write  # вход в Yandex Cloud через GitHub OIDC, без ключа
 
     steps:
-    - uses: actions/download-artifact@v8
-      with:
-        name: ${{ env.IMAGE_ARTIFACT }}
-        path: ${{ runner.temp }}
-
-    - name: Load portal image
-      run: docker load --input "${RUNNER_TEMP}/image.tar"
-
-    - name: Log in to Yandex Container Registry
-      uses: yc-actions/yc-cr-login@v3
-      with:
-        yc-sa-id: ajel4lr42aqnr553sueg  # joinrpg-ci-uploader
-
     # Тот же образ, что ушёл в Selectel, без пересборки. Совпадение дайджестов здесь не проверяется:
-    # после docker load дайджеста из Selectel у образа нет.
-    - name: Push portal image to Yandex
-      uses: joinrpg/deploy-actions/mirror-images@v1.1
+    # у образа из артефакта дайджеста из Selectel нет.
+    - name: Mirror portal image to Yandex
+      uses: joinrpg/deploy-actions/yandex-mirror@v1.2
       with:
+        artifact: ${{ env.IMAGE_ARTIFACT }}
+        yc-sa-id: ajel4lr42aqnr553sueg  # joinrpg-ci-uploader
         registry: cr.yandex/crp3fr717nr1rn78qeij
         version: ${{ needs.image.outputs.version }}
         images: |
