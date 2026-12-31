@@ -1,0 +1,15 @@
+resources:
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+  - pdp.yaml
+
+namespace: override-me
+
+# Секрет kogda-igra-net (строки подключения и пр.) наполняет render-deploy-manifests
+# в оверлее из GitHub-секретов KUBESECRET_* (behavior: replace). Проверяемый в репо
+# stub env пуст: значения секретов в репозиторий не попадают.
+secretGenerator:
+  - name: kogda-igra-net
+    envs:
+      - kogda-igra-net.secret.env

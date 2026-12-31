@@ -1,0 +1,41 @@
+resources:
+  - ../base
+
+namespace: kogda-igra-net
+
+commonLabels:
+  managed-by-kustomize-tsarev: "true"
+  #Careful. Contains name of the environment, used for kubectl apply --prune
+  #On deploy everything with this label will be considered managed by this manifests and will be replaced by prune
+  #Everything without this label will not be changed.
+labels:
+  - pairs:
+      managed-by-kustomize: "true" # Единая метка для kubectl apply --prune (apply-with-prune action)
+    includeSelectors: false
+
+configMapGenerator:
+  - name: kogda-igra-net-site
+    envs:
+      - site.env
+
+patchesJson6902:
+  - target:
+      kind: HTTPRoute
+      group: gateway.networking.k8s.io
+      version: v1
+      name: kogda-igra-net
+    patch: |-
+      - op: replace
+        path: /spec/hostnames/0
+        value: kogda-igra-net.tsarevs.ru
+
+  - target:
+      group: policy
+      version: v1
+      kind: PodDisruptionBudget
+      name: kogda-igra-portal
+    patch: |-
+      # Одна реплика: PDB не должен блокировать вытеснение при обслуживании узлов
+      - op: replace
+        path: /spec/minAvailable
+        value: 0
