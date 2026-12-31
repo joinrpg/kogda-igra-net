@@ -9,7 +9,7 @@
          JoinRpg.Common.*: EntityFrameworkCore тянет PrimitiveTypes своей версии, а версии PrimitiveTypes
          и его генератора должны совпадать. -->
     <PropertyGroup>
-        <JoinRpgCommonPackagesVersion>2026.9.919</JoinRpgCommonPackagesVersion>
+        <JoinRpgCommonPackagesVersion>2026.10.0</JoinRpgCommonPackagesVersion>
         <TestcontainersPackagesVersion>4.17.0</TestcontainersPackagesVersion>
     </PropertyGroup>
     <ItemGroup>
